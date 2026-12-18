@@ -42,7 +42,7 @@ if(host){
   const select=$("rigClip");select.innerHTML="";
   if(!clips.length){select.add(new Option("No embedded animation clips",""));}else clips.forEach((clip,i)=>select.add(new Option(clip.name||"Action "+(i+1),String(i))));
   actions=[];if(mixer)clips.forEach(c=>actions.push(mixer.clipAction(c)));
-  buildBoneTree(model);frameObject(model);stop();$("rigStatus").textContent="Loaded "+(model.name||"character")+". "+model.getObjectByProperty("type","SkinnedMesh")?.name ? "Skinned character loaded." : "Model loaded; verify armature and skin weights.";
+  buildBoneTree(model);frameObject(model);stop();const hasSkin=!!model.getObjectByProperty("isSkinnedMesh",true);$("rigStatus").textContent="Loaded "+(model.name||"character")+". "+(hasSkin?"Skinned mesh detected.":"No skinned mesh detected; bones may be display-only.");
  }
  $("rigFile").addEventListener("change",async e=>{
   const file=e.target.files?.[0];if(!file)return;
