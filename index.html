@@ -25,13 +25,25 @@
   </section>
 
   <nav class="tabs">
-    <button class="tab active" data-tab="scene">Scene</button>
+    <button class="tab active" data-tab="character">Character</button><button class="tab" data-tab="scene">Scene</button>
     <button class="tab" data-tab="audio">Audio</button>
     <button class="tab" data-tab="ai">AI Director</button>
     <button class="tab" data-tab="export">Export</button>
   </nav>
 
-  <section class="panel active" id="scene">
+  <section class="panel active" id="character">
+<h2>Character Studio</h2><p class="hint">Create and approve characters in either visual style.</p>
+<div class="character-preview"><div id="characterViewport"><div id="characterLoading">Loading character…</div></div><div class="preview-caption"><b id="characterPreviewName">Doom</b><span id="characterPreviewStyle">Stylized 3D</span></div></div>
+<label>Character name<input id="characterName" value="Doom" maxlength="48"></label>
+<label>Visual style<select id="characterStyle"><option value="stylized">Stylized 3D — animated-film look</option><option value="realistic">Realistic 3D — cinematic look</option></select></label>
+<div class="two"><label>Body build<select id="characterBuild"><option value="athletic">Athletic</option><option value="lean">Lean</option><option value="powerful">Powerful</option></select></label><label>Head style<select id="characterHair"><option value="crown">Crown / helmet</option><option value="short">Short hair</option><option value="hood">Hood</option><option value="bald">Bald</option></select></label></div>
+<div class="two"><label>Costume colour<input id="costumeColor" type="color" value="#53616f"></label><label>Accent colour<input id="accentColor" type="color" value="#c49a42"></label></div>
+<label>Design notes<textarea id="characterNotes" rows="3" placeholder="Describe armour, personality, symbols and materials..."></textarea></label>
+<div class="character-actions"><button id="buildCharacter">Build / revise</button><button id="approveCharacter" class="approve-button">✓ Approve design</button></div>
+<div class="two"><button id="characterIdle" class="ghost">Idle preview</button><button id="characterWalk" class="ghost">Walk preview</button></div>
+<div id="characterStatus" class="hint">Adjust the design, then approve it.</div><h3>Approved characters</h3><div id="approvedCharacters" class="approved-list"></div>
+<button id="exportCharacter" class="ghost full-width">Export design JSON</button>
+<p class="hint">This is procedural 3D character generation, not yet AI mesh creation or a production animation rig.</p></section><section class="panel" id="scene">
     <h2>Scene controls</h2>
     <label>Scene title<input id="sceneTitle" value="Escape from the Void"></label>
     <div class="two">
