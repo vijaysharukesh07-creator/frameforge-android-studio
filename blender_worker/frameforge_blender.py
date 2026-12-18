@@ -178,10 +178,11 @@ def import_animation_fbx(name, relative_path, target_arm):
     actions=[a for a in bpy.data.actions if a not in before_actions]
     accepted=[]
     for action in actions:
-        copied=action.copy();copied.name=name+"_Retarget_"+action.name
+        clip_label=os.path.splitext(os.path.basename(relative_path))[0]
+        copied=action.copy();copied.name=name+"_Retarget_"+clip_label+"_"+action.name
         mapped_bones=set()
         for fc in copied.fcurves:
-            match=re.search(r'pose\\.bones\\["([^"]+)"\\]',fc.data_path)
+            match=re.search(r'pose\.bones\["([^"]+)"\\]',fc.data_path)
             if not match: continue
             source_name=match.group(1);target_name=target_by_norm.get(normalize_bone_name(source_name))
             if target_name:
@@ -390,7 +391,7 @@ for i,s in enumerate(SCENES):
         emotion=actor_plan.get("emotion",s.get("emotion",s.get("facialActing","")))
         clip=actor_plan.get("animationClip",s.get("animationClip",""))
         is_combat=any(w in (action_text+" "+s.get("visualAction","")).lower() for w in ("fight","punch","strike","attack","battle","hit","block","dodge"))
-        base_x=(-.92 if j==0 else .92 if j==1 and is_combat else -1.05+j*2.1)
+        base_x=float(actor_plan.get("screenPositionX",(-.92 if j==0 else .92 if j==1 and is_combat else -1.05+j*2.1)))
         arm.location=(base_x,0,0);arm.keyframe_insert(data_path="location",frame=start)
         arm.location=(base_x,0,0);arm.keyframe_insert(data_path="location",frame=end)
         used_clip=apply_library_action(arm,clip,start,end,action_text) if arm.get("frameforge_character") else False
@@ -398,12 +399,25 @@ for i,s in enumerate(SCENES):
             animate_procedural_actor(arm,action_text,start,end,j)
         apply_facial_performance(arm,emotion,start,end)
     CAM.data.lens=max(18.0,min(120.0,float(s.get("cameraLens",42) or 42)))
-    CAM.data.keyframe_insert(data_path="lens",frame=start)
-    CAM.location=(float(s.get("cameraX",7)), -12, 4.5)
+    CAM.data.dof.use_dof=True;CAM.data.dof.aperture_fstop=2.8
+    focus=Vector((0,0,1.15))
+    CAM.location=(float(s.get("cameraX",7)), -12, float(s.get("cameraHeight",4.5)))
     if i%3==1:CAM.location=(4,-10,3.2)
     if i%3==2:CAM.location=(9,-9,5.5)
-    point_at(CAM,(0,0,1.1));CAM.keyframe_insert(data_path="location",frame=start);CAM.keyframe_insert(data_path="rotation_euler",frame=start)
-    CAM.location.x+=(-1 if i%2 else 1)*.8;point_at(CAM,(0,0,1.1));CAM.keyframe_insert(data_path="location",frame=end);CAM.keyframe_insert(data_path="rotation_euler",frame=end);CAM.data.keyframe_insert(data_path="lens",frame=end)
+    move=(s.get("cameraMove",s.get("camera","")) or "").lower()
+    cam_start=CAM.location.copy();cam_end=cam_start.copy()
+    if "dolly in" in move: cam_end+=(focus-cam_start).normalized()*1.8
+    elif "dolly out" in move: cam_end-=(focus-cam_start).normalized()*1.8
+    elif "truck left" in move: cam_end.x-=1.5
+    elif "truck right" in move: cam_end.x+=1.5
+    elif "crane up" in move: cam_end.z+=1.4
+    elif "crane down" in move: cam_end.z-=1.0
+    elif "orbit" in move: cam_end.x+=1.8;cam_end.y+=.5
+    else: cam_end.x+=(-.8 if i%2 else .8)
+    point_at(CAM,focus);CAM.keyframe_insert(data_path="location",frame=start);CAM.keyframe_insert(data_path="rotation_euler",frame=start)
+    CAM.data.keyframe_insert(data_path="lens",frame=start)
+    CAM.location=cam_end;point_at(CAM,focus);CAM.keyframe_insert(data_path="location",frame=end);CAM.keyframe_insert(data_path="rotation_euler",frame=end)
+    CAM.data.keyframe_insert(data_path="lens",frame=end)
     # Per-scene light temperature and intensity
     for lo in [o for o in scene.objects if o.type=="LIGHT"]:
         lo.data.energy=1700 if kind=="ruins" else 1100 if kind=="ocean" else 1500
