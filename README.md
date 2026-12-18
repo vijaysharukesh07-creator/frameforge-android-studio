@@ -98,3 +98,12 @@ The project is a static site and can be hosted on GitHub Pages. It loads Three.j
 - Procedural scene presets and particles are a starter environment system, not a Blender-grade asset library, path tracer, compositor, fluid/cloth/rigid-body simulation or authored VFX package.
 - Smooth camera interpolation and timed scene/action/effect cues are implemented. True per-phoneme lip-sync, automatic transcript alignment, advanced transitions, full audio muxing, remote render workers and reliable 30-minute mobile exports remain outstanding.
 - MP4 requires WebCodecs/H.264 support and the external mp4-muxer module. The page requires an internet connection to load its modules. The Galaxy M35 4 GB device should use short 720p tests; long/high-resolution jobs may fail from memory, heat, battery or browser limits.
+
+
+## Script-to-storyboard Movie Director (new)
+- Paste a full screenplay/narration script and ask Gemini to produce a character bible plus timed scene-by-scene storyboard with action, camera, lighting, narration coverage, VFX, music and SFX notes.
+- Submit correction notes to regenerate the plan while preserving unaffected material.
+- Approve the storyboard to send scene-start and environment cues into the Cinematic Sequencer.
+- Export/load a director project JSON containing the original script and plan.
+- Gemini model default: `gemini-3.8-flash` through the Gemini Developer API. This uses an API key, not the consumer Gemini mobile app. The key is held in page memory only and sent directly to Google's API; do not use a sensitive key in a public browser app. A server-side proxy with secret storage and rate limits is required before public deployment.
+- Important: storyboard generation is not 3D asset generation. The current sequencer only consumes scene/environment cues; character meshes, detailed motion, phoneme lip-sync, automatic camera execution, professional VFX and a remote Blender render farm are still separate unfinished integrations.
