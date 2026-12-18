@@ -123,3 +123,11 @@ The project is a static site and can be hosted on GitHub Pages. It loads Three.j
 - Edge TTS requires internet and voice availability. It is scene-timed, not phoneme-synced. Optional music and SFX are user-supplied tracks; the notebook does not compose a custom soundtrack or synthesize each designed effect.
 - Colab is a temporary session, not a guaranteed free render farm. 1080p long-film rendering may take many hours or exceed free session limits. Five-minute chunks and checkpoint downloads reduce lost work but do not remove compute limits.
 - The mobile website does not directly run Blender. The phone controls the project; Colab or a persistent remote workstation performs the heavy render.
+
+
+## Rigged character asset and animation upgrade
+- The Movie Director accepts an optional rigged GLB upload for each character. These files are included under assets/characters/ in the render package, and the Blender builder imports them in place of the procedural fallback.
+- Imported GLB assets must contain an armature and weighted meshes. Embedded animation actions are available to the scene builder; it can select an explicitly named animationClip, or attempt a best-effort match between the scene action description and imported action names. The Blender build log prints imported action names to help diagnose mismatches.
+- If imported meshes contain facial shape keys, the builder can key simple emotion-related controls when their names include terms such as smile, anger, fear, sad, surprise or blink. This is not a universal facial rig and does not provide dialogue phoneme lip-sync.
+- Gemini's scene plan now carries animation intent, emotional direction, blocking notes and camera lens values. A camera lens value is applied per scene. Blocking notes currently guide the director but are not yet converted into full-body spatial choreography.
+- For high-quality results, use professionally modeled, rigged and weighted characters with compatible action clips (for example, Mixamo humanoid clips after testing skeleton compatibility). This is asset-driven rendering, not automatic professional sculpting or automatic motion capture. Validate each imported asset and action in Blender before a long render.
