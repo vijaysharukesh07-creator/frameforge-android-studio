@@ -37,3 +37,7 @@
 .rig-viewport{height:clamp(280px,72vw,480px)}
 .tabs{grid-template-columns:repeat(6,minmax(0,1fr))}
 @media(max-width:390px){.tabs button{font-size:9px}.rig-transform-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+#riglab .rig-transform-grid label output,#riglab label output{float:right;color:#7de4c7;font-variant-numeric:tabular-nums}
+#riglab input[type=color]{height:42px;padding:4px}
+#riglab .rig-bone[hidden]{display:none}
