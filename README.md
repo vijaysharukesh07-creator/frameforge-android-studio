@@ -82,3 +82,19 @@ The project is a static site and can be hosted on GitHub Pages. It loads Three.j
 - Reads camera shot bookmarks from the multi-shot list. Each shot applies its stored camera transform and timeline start; shot durations determine sequence playback and render length.
 - Preview and capture render the cinematic scene rather than the Rig Lab editor. WebM capture combines the viewport canvas stream with Web Audio narration/music output when supported, with music ducking based on narration playback.
 - Browser capture runs in real time. It is not an offline frame renderer; 1080p, long durations and mobile thermal/memory constraints may interrupt capture. MP4 encoding, offline rendering, cloud GPU scheduling, advanced environment assets, compositing and frame-accurate narration cue alignment remain future work.
+
+
+## Integrated cinematic sequencing engine (v10)
+- `sequencing-engine.js` adds a dedicated sequence timeline with time-based camera keys and smooth position/quaternion interpolation between keys.
+- Timed cues can switch between procedural scene presets (space, ruins, storm, ocean), trigger particle effects, and set a character pose frame. Cues can be imported from a JSON array or a `{ "cues": [...] }` object.
+- A deterministic frame evaluator drives camera, scene, effects and the connected skinned GLB character at an exact requested timestamp.
+- Browser preview plays narration and music with adjustable levels; cue timestamps are evaluated against the same sequence clock. Music ducking is applied during voice playback.
+- MP4 video export uses WebCodecs H.264 when the browser supports it. PNG frame-batch export creates a ZIP of up to 120 sequential frames per batch, suitable for external editing/compositing.
+- Projects can be saved/loaded as JSON, including camera keys, cue events and environment settings.
+
+### Export and production limits
+- The MP4 path currently encodes the rendered video stream; narration/music are available in synchronized preview but are **not yet muxed into the MP4 file**. Do not treat that MP4 as a finished narrated film.
+- PNG batches are deterministic raster frames, not physically based offline rendering; they are capped at 120 frames per ZIP batch to protect mobile memory.
+- Procedural scene presets and particles are a starter environment system, not a Blender-grade asset library, path tracer, compositor, fluid/cloth/rigid-body simulation or authored VFX package.
+- Smooth camera interpolation and timed scene/action/effect cues are implemented. True per-phoneme lip-sync, automatic transcript alignment, advanced transitions, full audio muxing, remote render workers and reliable 30-minute mobile exports remain outstanding.
+- MP4 requires WebCodecs/H.264 support and the external mp4-muxer module. The page requires an internet connection to load its modules. The Galaxy M35 4 GB device should use short 720p tests; long/high-resolution jobs may fail from memory, heat, battery or browser limits.
