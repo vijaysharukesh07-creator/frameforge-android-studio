@@ -107,3 +107,19 @@ The project is a static site and can be hosted on GitHub Pages. It loads Three.j
 - Export/load a director project JSON containing the original script and plan.
 - Gemini model default: `gemini-3.8-flash` through the Gemini Developer API. This uses an API key, not the consumer Gemini mobile app. The key is held in page memory only and sent directly to Google's API; do not use a sensitive key in a public browser app. A server-side proxy with secret storage and rate limits is required before public deployment.
 - Important: storyboard generation is not 3D asset generation. The current sequencer only consumes scene/environment cues; character meshes, detailed motion, phoneme lip-sync, automatic camera execution, professional VFX and a remote Blender render farm are still separate unfinished integrations.
+
+
+## Remote Blender rendering (new)
+1. In FrameForge, generate the Gemini storyboard and approve it.
+2. Optionally select narration, music and SFX audio files.
+3. Choose **Export Blender Render Package (.zip)**.
+4. Open the [FrameForge Google Colab Blender renderer](https://colab.research.google.com/github/vijaysharukesh07-creator/frameforge-android-studio/blob/main/colab/FrameForge_Blender_Renderer.ipynb), upload the ZIP and run the notebook cells.
+5. The notebook builds a Blender project from the character bible and scene plan, renders 5-minute frame-range chunks, encodes each chunk, joins them and muxes available audio into one MP4. It can generate scene narration using Edge TTS if no narration file is supplied.
+6. Download each checkpoint ZIP. To resume after a disconnect, upload the latest checkpoint and set `RESUME_FROM_CHUNK` to the first missing chunk.
+
+### Honest current limits
+- This is a real Blender rendering path using procedural 3D sets and a modular articulated character starter rig; it is not yet professional character sculpting, full facial acting/lip sync, motion capture, complex fight choreography, cloth/hair/rigid-body destruction simulation or a polished asset library.
+- Scene action is currently selected from Gemini's visual-action descriptions using basic action categories; it does not yet create exact bespoke choreography for every shot.
+- Edge TTS requires internet and voice availability. It is scene-timed, not phoneme-synced. Optional music and SFX are user-supplied tracks; the notebook does not compose a custom soundtrack or synthesize each designed effect.
+- Colab is a temporary session, not a guaranteed free render farm. 1080p long-film rendering may take many hours or exceed free session limits. Five-minute chunks and checkpoint downloads reduce lost work but do not remove compute limits.
+- The mobile website does not directly run Blender. The phone controls the project; Colab or a persistent remote workstation performs the heavy render.
