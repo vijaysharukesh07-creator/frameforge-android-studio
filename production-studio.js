@@ -33,6 +33,7 @@ if(host){
  <p class="hint" id="productionStatus">Load a rigged GLB first. Export includes mesh, skin, morph targets and generated bone animation tracks where supported.</p>`;
  $("rigStatus").after(panel);
  const shots=JSON.parse(localStorage.getItem("frameforge.shots")||"[]");
+ window.FrameForgeShots=shots;
  let selectedMesh=null,audioCtx=null,voiceNode=null,musicNode=null;
  function boneKeys(){const r=rig();return r?.selectedBone?r.keys[r.selectedBone.name]||[]:[];}
  function channelValue(k,ch){const map={px:()=>k.p[0],py:()=>k.p[1],pz:()=>k.p[2],rx:()=>new THREE.Euler().setFromQuaternion(new THREE.Quaternion().fromArray(k.q)).x,ry:()=>new THREE.Euler().setFromQuaternion(new THREE.Quaternion().fromArray(k.q)).y,rz:()=>new THREE.Euler().setFromQuaternion(new THREE.Quaternion().fromArray(k.q)).z};return map[ch]();}
