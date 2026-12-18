@@ -41,7 +41,17 @@
 <label>Design notes<textarea id="characterNotes" rows="3" placeholder="Describe armour, personality, symbols and materials..."></textarea></label>
 <div class="character-actions"><button id="buildCharacter">Build / revise</button><button id="approveCharacter" class="approve-button">✓ Approve design</button></div>
 <div class="two"><button id="characterIdle" class="ghost">Idle preview</button><button id="characterWalk" class="ghost">Walk preview</button></div>
-<div id="characterStatus" class="hint">Adjust the design, then approve it.</div><h3>Approved characters</h3><div id="approvedCharacters" class="approved-list"></div>
+<div id="characterStatus" class="hint">Adjust the design, then approve it.</div><div class="animation-desk">
+<h3>Animation Workspace</h3><p class="hint">Pose controls, keyframes and timeline — a lightweight Blender-inspired workflow.</p>
+<label>Action<select id="animAction"><option value="idle">Idle / breathing</option><option value="walk">Walk cycle</option><option value="run">Run cycle</option><option value="punch">Punch</option><option value="custom">Custom keyframes</option></select></label>
+<div class="two"><button id="playAnimation">▶ Play animation</button><button id="stopAnimation" class="ghost">■ Stop</button></div>
+<label>Timeline frame <output id="frameLabel">1 / 120</output><input id="timelineFrame" type="range" min="1" max="120" value="1"></label>
+<div class="two"><button id="addKeyframe" class="primary">◆ Insert keyframe</button><button id="clearKeyframes" class="ghost">Clear keyframes</button></div>
+<div id="keyframeList" class="keyframe-list">No custom keyframes yet.</div>
+<label>Selected pose<select id="posePreset"><option value="neutral">Neutral</option><option value="armsUp">Raise both arms</option><option value="guard">Combat guard</option><option value="point">Point forward</option></select></label>
+<button id="applyPose" class="ghost full-width">Apply pose</button>
+<p class="hint">Timeline runs at 24 fps. Custom keyframes are saved in this browser. This is a starter rig made from hierarchical pivots, not yet a full Blender-grade deforming skeletal rig.</p>
+</div><h3>Approved characters</h3><div id="approvedCharacters" class="approved-list"></div>
 <button id="exportCharacter" class="ghost full-width">Export design JSON</button>
 <p class="hint">This is procedural 3D character generation, not yet AI mesh creation or a production animation rig.</p></section><section class="panel" id="scene">
     <h2>Scene controls</h2>
