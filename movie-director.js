@@ -25,6 +25,7 @@
   (plan.scenes||[]).forEach((s,i)=>{const card=document.createElement("article");card.className="movie-card";const h=document.createElement("b");h.textContent="Scene "+(s.number||i+1)+": "+(s.title||"Untitled");const meta=document.createElement("small");meta.textContent=(s.start??0)+"s – "+((Number(s.start)||0)+(Number(s.duration)||0))+"s · "+(s.location||"Location not specified");const p=document.createElement("p");p.textContent=s.summary||s.visualAction||"";const detail=document.createElement("p");detail.className="movie-detail";detail.textContent="Action: "+(s.visualAction||"—")+" | Camera: "+(s.camera||"—")+" | Sound: "+[s.music,s.sfx].filter(Boolean).join(", ");card.append(h,meta,p,detail);scenes.append(card);});
   $("moviePlanPanel").hidden=false;
   $("movieApprove").disabled=false;
+  window.dispatchEvent(new CustomEvent("frameforge:director-plan",{detail:{plan}}));
  }
  async function direct(){
   const key=$("movieGeminiKey").value.trim(),script=$("movieScript").value.trim();
