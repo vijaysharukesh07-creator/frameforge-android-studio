@@ -103,7 +103,8 @@
     <label>Gemini API key (session only)<input id="movieGeminiKey" type="password" autocomplete="off" placeholder="Paste Gemini API key"></label>
     <p class="hint">The key is sent directly from this browser to Google and is not saved by FrameForge. For a public app, a secure backend proxy is required. Do not use a key you cannot afford to expose on this device.</p>
     <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">Create / manage Gemini API key ↗</a>
-    <label>Complete movie script<textarea id="movieScript" rows="12" placeholder="Paste the full narration / screenplay here…"></textarea></label>
+    <label>Complete movie script<textarea id="movieScript" rows="20" maxlength="1000000" spellcheck="false" placeholder="Paste the full narration / screenplay here… (maximum 1,000,000 characters)"></textarea></label>
+    <p id="movieScriptCount" class="hint" aria-live="polite">0 / 1,000,000 characters</p>
     <div class="two">
       <label>Target movie length (minutes)<input id="movieTargetMinutes" type="number" min="1" max="120" value="30"></label>
       <label>Visual direction<select id="movieVisualStyle"><option value="cinematic stylized 3D, Blender-like lighting and materials">Cinematic stylized 3D</option><option value="realistic cinematic 3D">Realistic cinematic 3D</option><option value="stylized 2.5D graphic animation">Stylized 2.5D</option></select></label>
