@@ -1,0 +1,22 @@
+name: FrameForge validation
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Validate Blender Python syntax
+        run: python -m py_compile blender_worker/frameforge_blender.py
+      - name: Validate browser JavaScript syntax
+        run: node --check movie-director.js
+      - name: Validate Colab notebook JSON
+        run: python -c "import json; json.load(open('colab/FrameForge_Blender_Renderer.ipynb', encoding='utf-8')); print('Notebook JSON OK')"
