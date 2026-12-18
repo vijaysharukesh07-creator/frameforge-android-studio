@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#090d17">
+<title>Cinematic Studio Mobile</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <div><div class="brand">FRAMEFORGE <span>MOBILE</span></div><small>3D CINEMATIC STUDIO · ANDROID EDITION</small></div>
+  <button id="installBtn" class="ghost" hidden>Install</button>
+</header>
+<main>
+  <section class="viewport-card">
+    <div class="view-head"><b>3D VIEWPORT</b><span id="renderStatus" class="status">READY</span></div>
+    <div id="viewport"><div id="loading">Preparing 3D scene…</div></div>
+    <div class="view-controls">
+      <button id="playBtn">▶ Play</button><button id="resetBtn" class="ghost">Reset camera</button>
+      <select id="quality"><option value="preview">720p preview</option><option value="final">1080p final</option></select>
+    </div>
+    <p class="hint">Drag to orbit · pinch to zoom · final export may be slow on 4 GB RAM.</p>
+  </section>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="scene">Scene</button>
+    <button class="tab" data-tab="audio">Audio</button>
+    <button class="tab" data-tab="ai">AI Director</button>
+    <button class="tab" data-tab="export">Export</button>
+  </nav>
+
+  <section class="panel active" id="scene">
+    <h2>Scene controls</h2>
+    <label>Scene title<input id="sceneTitle" value="Escape from the Void"></label>
+    <div class="two">
+      <label>Object motion<select id="motion"><option value="cinematic">Cinematic drift</option><option value="orbit">Orbit</option><option value="rise">Slow rise</option><option value="still">Still</option></select></label>
+      <label>Atmosphere<select id="atmosphere"><option value="space">Deep space</option><option value="mist">Misty ruins</option><option value="night">Night scene</option></select></label>
+    </div>
+    <label>Camera movement<select id="cameraMove"><option value="push">Slow push-in</option><option value="orbit">Orbiting camera</option><option value="hold">Locked cinematic shot</option></select></label>
+    <button id="applyScene" class="primary">Apply scene settings</button>
+    <p class="hint">This starter scene uses procedural geometry. Replace the demo objects with approved character and environment assets as the project grows.</p>
+  </section>
+
+  <section class="panel" id="audio">
+    <h2>Narration & sound</h2>
+    <label>Voice-over file<input id="voiceFile" type="file" accept="audio/*"></label>
+    <audio id="voicePlayer" controls></audio>
+    <label>Music file (optional)<input id="musicFile" type="file" accept="audio/*"></label>
+    <audio id="musicPlayer" controls></audio>
+    <label>Music volume <output id="musicVolOut">15%</output><input id="musicVol" type="range" min="0" max="100" value="15"></label>
+    <p class="hint">Audio files stay in this browser session. Download the project settings to keep your scene configuration. Audio muxing into MP4 is not included in this first mobile build.</p>
+  </section>
+
+  <section class="panel" id="ai">
+    <h2>AI Director</h2>
+    <p class="hint">Connect Gemini using your own API key. Never share your key or put it in a public website. Calls from a browser expose the key to that device/browser.</p>
+    <label>Gemini API key<input id="apiKey" type="password" autocomplete="off" placeholder="Paste your API key"></label>
+    <label>Scene / narration brief<textarea id="brief" rows="5" placeholder="Describe the scene or paste a short narration excerpt…"></textarea></label>
+    <button id="directorBtn" class="primary">Generate scene direction</button>
+    <pre id="directorOutput" class="output">Your scene direction will appear here.</pre>
+    <p class="hint">AI output is advisory text in this version. It does not execute arbitrary generated code.</p>
+    <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">Get a Gemini API key ↗</a>
+  </section>
+
+  <section class="panel" id="export">
+    <h2>Render & export</h2>
+    <div class="specs"><div><b id="resLabel">1280 × 720</b><small>Output canvas</small></div><div><b>24 FPS</b><small>Target frame rate</small></div><div><b>WebM</b><small>Browser format</small></div></div>
+    <label>Duration (seconds)<input id="duration" type="number" min="3" max="30" value="8"></label>
+    <button id="renderBtn" class="primary">Render video</button>
+    <div class="progress"><div id="progressBar"></div></div>
+    <p id="exportMessage" class="hint">Short test renders recommended. Keep the screen awake while recording.</p>
+    <a id="downloadLink" hidden download="cinematic-scene.webm">Download rendered video</a>
+    <button id="saveProject" class="ghost">Download project settings</button>
+    <label class="import-label">Load project settings<input id="loadProject" type="file" accept="application/json"></label>
+  </section>
+</main>
+<footer>FRAMEFORGE MOBILE · Local-first prototype · No paid cloud required</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>
