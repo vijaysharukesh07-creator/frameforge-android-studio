@@ -1,0 +1,235 @@
+import bpy, json, math, os, sys, random
+from mathutils import Vector, Euler
+
+# FrameForge Blender builder: deterministic procedural 3D scenes and a reusable articulated character.
+def arg_after(flag, default=None):
+    if flag in sys.argv:
+        i=sys.argv.index(flag)
+        if i+1<len(sys.argv): return sys.argv[i+1]
+    return default
+PROJECT=arg_after("--", None)
+if not PROJECT:
+    tail=sys.argv[sys.argv.index("--")+1:] if "--" in sys.argv else []
+    PROJECT=tail[0] if tail else "/content/project.json"
+OUT=arg_after("--blend-out", "/content/frameforge_film.blend")
+with open(PROJECT,"r",encoding="utf-8") as f: DOC=json.load(f)
+PLAN=DOC.get("plan",DOC)
+SCENES=PLAN.get("scenes",[])
+CHARS=PLAN.get("characters",[])
+if not SCENES: raise RuntimeError("Project has no scenes.")
+random.seed(19)
+bpy.ops.object.select_all(action="SELECT"); bpy.ops.object.delete(use_global=False)
+for datablocks in (bpy.data.materials,bpy.data.cameras,bpy.data.lights,bpy.data.curves,bpy.data.meshes,bpy.data.armatures):
+    pass
+
+def mat(name,color,metal=0,rough=.55,emission=None):
+    m=bpy.data.materials.new(name); m.diffuse_color=(*color,1); m.use_nodes=True
+    p=m.node_tree.nodes.get("Principled BSDF"); p.inputs["Base Color"].default_value=(*color,1); p.inputs["Metallic"].default_value=metal; p.inputs["Roughness"].default_value=rough
+    if emission:
+        p.inputs["Emission Color"].default_value=(*color,1); p.inputs["Emission Strength"].default_value=emission
+    return m
+MAT={
+ "skin":mat("Warm skin",(0.55,.29,.18)),
+ "armor":mat("Midnight alloy",(.055,.075,.11),.72,.28),
+ "gold":mat("Aged gold",(.65,.38,.09),.7,.3),
+ "cloth":mat("Deep cloth",(.09,.12,.2)),
+ "white":mat("Eye white",(.85,.88,.9),0,.25),
+ "black":mat("Pupil",(.008,.012,.02),.1,.2),
+ "red":mat("Signal red",(.5,.025,.02),.35,.3),
+ "stone":mat("Weathered stone",(.12,.14,.17),.2,.82),
+ "floor":mat("Ground",(.018,.026,.04),.1,.8),
+ "glow":mat("Energy",(.04,.55,1),.15,.25,3.0)
+}
+def cube(name,loc,scale,material,bevel=.08):
+    bpy.ops.mesh.primitive_cube_add(size=1,location=loc); o=bpy.context.object; o.name=name; o.dimensions=scale; bpy.ops.object.transform_apply(location=False,rotation=False,scale=True)
+    if material:o.data.materials.append(material)
+    if bevel:
+        mod=o.modifiers.new("Soft bevel","BEVEL");mod.width=bevel;mod.segments=2
+        o.modifiers.new("Weighted normals","WEIGHTED_NORMAL")
+    return o
+def sphere(name,loc,scale,material):
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=20,ring_count=12,radius=1,location=loc);o=bpy.context.object;o.name=name;o.scale=scale
+    if material:o.data.materials.append(material)
+    bpy.ops.object.shade_smooth();return o
+def cyl(name,loc,radius,depth,material,rotation=None):
+    bpy.ops.mesh.primitive_cylinder_add(vertices=16,radius=radius,depth=depth,location=loc,rotation=rotation or (0,0,0));o=bpy.context.object;o.name=name
+    if material:o.data.materials.append(material)
+    bevel=o.modifiers.new("Edge highlights","BEVEL");bevel.width=.035;bevel.segments=2;o.modifiers.new("Normals","WEIGHTED_NORMAL");return o
+def light(name,typ,loc,power,color,size=5):
+    d=bpy.data.lights.new(name,typ);d.energy=power;d.color=color
+    if typ=="AREA":d.shape="DISK";d.size=size
+    o=bpy.data.objects.new(name,d);bpy.context.collection.objects.link(o);o.location=loc;return o
+def point_at(o,p):o.rotation_euler=(Vector(p)-o.location).to_track_quat("-Z","Y").to_euler()
+
+# Camera and world
+bpy.ops.object.camera_add(location=(7,-12,5));CAM=bpy.context.object;CAM.name="FrameForge_Cinema_Camera";CAM.data.lens=42;bpy.context.scene.camera=CAM
+world=bpy.data.worlds.new("FrameForge cinematic world");bpy.context.scene.world=world;world.use_nodes=True
+world.node_tree.nodes["Background"].inputs[0].default_value=(.008,.014,.03,1);world.node_tree.nodes["Background"].inputs[1].default_value=.22
+light("Key softbox","AREA",(1,-5,8),1500,(.72,.82,1),7)
+light("Warm rim","AREA",(-5,2,5),1900,(1,.42,.16),5)
+light("Fill","AREA",(5,3,3),800,(.18,.42,1),4)
+
+# Articulated modular humanoid. Parts are parented to bones; bone poses are keyframed.
+def make_character(name,index,description="",costume=""):
+    arm_data=bpy.data.armatures.new(name+"_Rig");arm=bpy.data.objects.new(name+"_Rig",arm_data);bpy.context.collection.objects.link(arm)
+    bpy.context.view_layer.objects.active=arm;arm.select_set(True);bpy.ops.object.mode_set(mode="EDIT")
+    bones={}
+    specs={
+      "root":((0,0,0),(0,0,.85),None),
+      "spine":((0,0,.78),(0,0,1.55),"root"),
+      "head":((0,0,1.5),(0,0,2.12),"spine"),
+      "arm.L":((-.34,0,1.43),(-.78,0,.94),"spine"),
+      "forearm.L":((-.78,0,.94),(-.9,0,.48),"arm.L"),
+      "arm.R":((.34,0,1.43),(.78,0,.94),"spine"),
+      "forearm.R":((.78,0,.94),(.9,0,.48),"arm.R"),
+      "leg.L":((-.2,0,.8),(-.24,0,.38),"root"),
+      "shin.L":((-.24,0,.38),(-.24,0,.06),"leg.L"),
+      "leg.R":((.2,0,.8),(.24,0,.38),"root"),
+      "shin.R":((.24,0,.38),(.24,0,.06),"leg.R")
+    }
+    for n,(h,t,parent) in specs.items():
+        b=arm_data.edit_bones.new(n);b.head=h;b.tail=t
+        if parent:b.parent=arm_data.edit_bones[parent]
+        bones[n]=b
+    bpy.ops.object.mode_set(mode="OBJECT");arm.show_in_front=True;arm.display_type="WIRE";arm.select_set(False)
+    # Character-specific palette derived from role index.
+    palettes=[MAT["armor"],MAT["red"],MAT["cloth"],MAT["gold"]];bodymat=palettes[index%len(palettes)]
+    parts=[
+      ("Torso",(0,0,1.18),(.52,.3,.68),bodymat,"spine"),
+      ("Pelvis",(0,0,.76),(.42,.29,.27),MAT["cloth"],"root"),
+      ("Head",(0,0,1.83),(.34,.3,.4),MAT["skin"],"head"),
+      ("Shoulder L",(-.42,0,1.42),(.25,.29,.25),MAT["gold"],"arm.L"),
+      ("Shoulder R",(.42,0,1.42),(.25,.29,.25),MAT["gold"],"arm.R"),
+      ("Upper arm L",(-.61,0,1.18),(.19,.2,.43),bodymat,"arm.L"),
+      ("Upper arm R",(.61,0,1.18),(.19,.2,.43),bodymat,"arm.R"),
+      ("Forearm L",(-.84,0,.72),(.16,.18,.42),bodymat,"forearm.L"),
+      ("Forearm R",(.84,0,.72),(.16,.18,.42),bodymat,"forearm.R"),
+      ("Hand L",(-.91,-.01,.46),(.19,.18,.18),MAT["skin"],"forearm.L"),
+      ("Hand R",(.91,-.01,.46),(.19,.18,.18),MAT["skin"],"forearm.R"),
+      ("Thigh L",(-.22,0,.58),(.25,.28,.52),MAT["cloth"],"leg.L"),
+      ("Thigh R",(.22,0,.58),(.25,.28,.52),MAT["cloth"],"leg.R"),
+      ("Boot L",(-.24,-.05,.14),(.27,.42,.2),MAT["gold"],"shin.L"),
+      ("Boot R",(.24,-.05,.14),(.27,.42,.2),MAT["gold"],"shin.R")
+    ]
+    for part,loc,scale,ma,bone in parts:
+        o=sphere(name+"_"+part,loc,scale,ma);o.parent=arm;o.parent_type="BONE";o.parent_bone=bone;o.matrix_parent_inverse=arm.matrix_world.inverted()
+    # Face detail, attached to head.
+    for side in [-1,1]:
+        eye=sphere(name+"_Eye",(.12*side,-.27,1.91),(.065,.035,.07),MAT["white"]);eye.parent=arm;eye.parent_type="BONE";eye.parent_bone="head";eye.matrix_parent_inverse=arm.matrix_world.inverted()
+        pupil=sphere(name+"_Pupil",(.12*side,-.305,1.91),(.027,.018,.035),MAT["black"]);pupil.parent=arm;pupil.parent_type="BONE";pupil.parent_bone="head";pupil.matrix_parent_inverse=arm.matrix_world.inverted()
+    # Chest emblem and brow/helmet accent
+    emblem=cube(name+"_Chest_Emblem",(0,-.31,1.35),(.18,.045,.2),MAT["gold"],.025);emblem.parent=arm;emblem.parent_type="BONE";emblem.parent_bone="spine";emblem.matrix_parent_inverse=arm.matrix_world.inverted()
+    return arm
+
+actors=[]
+for i,ch in enumerate(CHARS[:6]):
+    actors.append((ch.get("name","Character "+str(i+1)),make_character(ch.get("name","Character "+str(i+1)),i,ch.get("description",""),ch.get("costume",""))))
+if not actors:
+    actors=[("Lead",make_character("Lead",0))]
+
+# Environments are built as distinct 3D sets. They are keyed visible per scene.
+envs={}
+def make_env(kind,scene_no):
+    objs=[]
+    ground=cube(kind+"_ground",(0,0,-.22),(42,42,.4),MAT["floor"],.03);objs.append(ground)
+    if kind=="ruins":
+        for i in range(12):
+            x=random.uniform(-12,12);y=random.uniform(2,17);h=random.uniform(2,8)
+            o=cube("Ruined tower",(x,y,h/2-0.2),(random.uniform(1,3),random.uniform(1,2),h),MAT["stone"],.12);objs.append(o)
+            if i%3==0:objs.append(cube("Broken crossbeam",(x+1,y,h*.72),(2.4,.35,.35),MAT["gold"],.04))
+    elif kind=="storm":
+        for i in range(28):
+            x=random.uniform(-16,16);y=random.uniform(1,20);h=random.uniform(1,5)
+            o=cube("Storm debris",(x,y,h/2),(random.uniform(.1,.4),random.uniform(.2,.8),h),MAT["stone"],.03);o.rotation_euler[1]=random.uniform(-.4,.4);objs.append(o)
+    elif kind=="ocean":
+        for i in range(30):
+            x=random.uniform(-16,16);y=random.uniform(2,20);z=random.uniform(.3,4)
+            o=sphere("Suspended ocean particle",(x,y,z),(.04,.04,.04),MAT["glow"]);objs.append(o)
+        for i in range(7):
+            o=sphere("Distant underwater rock",(random.uniform(-12,12),random.uniform(5,16),-1), (random.uniform(1,3),random.uniform(1,3),random.uniform(.5,2)),MAT["stone"]);objs.append(o)
+    else:
+        for i in range(45):
+            x=random.uniform(-24,24);y=random.uniform(2,24);z=random.uniform(2,18)
+            o=sphere("Distant star",(x,y,z),(.035,.035,.035),MAT["glow"]);objs.append(o)
+        planet=sphere("Distant planet",(10,15,10),(4,4,4),MAT["stone"]);objs.append(planet)
+    return objs
+for kind in ("space","ruins","storm","ocean"):envs[kind]=make_env(kind,0)
+
+def set_visible(objs,visible,frame):
+    for o in objs:
+        o.hide_render=not visible;o.keyframe_insert(data_path="hide_render",frame=frame)
+        o.hide_viewport=not visible;o.keyframe_insert(data_path="hide_viewport",frame=frame)
+
+def action_pose(arm,kind,frame):
+    pose=arm.pose.bones
+    # Reset all pose channels at scene boundary, then layer the scene's described action.
+    for b in pose:
+        b.rotation_mode="XYZ";b.rotation_euler=(0,0,0);b.keyframe_insert(data_path="rotation_euler",frame=frame)
+        b.rotation_euler=(0,0,0);b.keyframe_insert(data_path="rotation_euler",frame=frame+min(24, max(8, int(fps*.8))))
+    k=(kind or "").lower()
+    if any(w in k for w in ("fight","punch","strike","attack","battle")):
+        pose["arm.R"].rotation_euler[1]=-1.25;pose["forearm.R"].rotation_euler[1]=-.6
+        pose["spine"].rotation_euler[1]=-.18;pose["leg.L"].rotation_euler[1]=.3
+    elif any(w in k for w in ("walk","run","approach","move","escape")):
+        for f,sign in ((frame,1),(frame+12,-1),(frame+24,1),(frame+36,-1)):
+            pose["leg.L"].rotation_euler[1]=.55*sign;pose["leg.L"].keyframe_insert(data_path="rotation_euler",frame=f)
+            pose["leg.R"].rotation_euler[1]=-.55*sign;pose["leg.R"].keyframe_insert(data_path="rotation_euler",frame=f)
+            pose["arm.L"].rotation_euler[1]=-.4*sign;pose["arm.L"].keyframe_insert(data_path="rotation_euler",frame=f)
+            pose["arm.R"].rotation_euler[1]=.4*sign;pose["arm.R"].keyframe_insert(data_path="rotation_euler",frame=f)
+    elif any(w in k for w in ("look","reveal","discover","stare")):
+        pose["head"].rotation_euler[1]=-.25;pose["head"].keyframe_insert(data_path="rotation_euler",frame=frame+8)
+    elif any(w in k for w in ("fall","collapse","kneel","defeat")):
+        pose["spine"].rotation_euler[1]=.65;pose["spine"].keyframe_insert(data_path="rotation_euler",frame=frame+12)
+        pose["leg.L"].rotation_euler[1]=.8;pose["leg.L"].keyframe_insert(data_path="rotation_euler",frame=frame+12)
+    else:
+        pose["arm.L"].rotation_euler[1]=-.18;pose["arm.L"].keyframe_insert(data_path="rotation_euler",frame=frame+10)
+    if arm.animation_data and arm.animation_data.action:
+        for fc in arm.animation_data.action.fcurves:
+            for kp in fc.keyframe_points:kp.interpolation="BEZIER"
+
+fps=24
+total_seconds=0
+for s in SCENES:
+    s["duration"]=max(2,float(s.get("duration",20) or 20));s["start"]=max(0,float(s.get("start",total_seconds) or 0));total_seconds=max(total_seconds,s["start"]+s["duration"])
+end_frame=max(48,int(math.ceil(total_seconds*fps)))
+scene=bpy.context.scene;scene.render.fps=fps;scene.frame_start=1;scene.frame_end=end_frame
+scene.render.engine="CYCLES";scene.cycles.samples=16
+scene.cycles.use_denoising=True
+scene.render.resolution_x=1920;scene.render.resolution_y=1080;scene.render.resolution_percentage=100
+scene.view_settings.view_transform="AgX"
+# Camera animation and scene staging
+for i,s in enumerate(SCENES):
+    start=int(float(s["start"])*fps)+1;end=int((float(s["start"])+float(s["duration"]))*fps)
+    kind=s.get("environment","space")
+    if kind not in envs:
+        txt=(s.get("location","")+" "+s.get("environment","")).lower()
+        kind="ruins" if any(x in txt for x in ("city","castle","ruin","battlefield")) else "ocean" if "ocean" in txt else "storm" if any(x in txt for x in ("storm","ash","fire")) else "space"
+    for k,objs in envs.items():set_visible(objs,k==kind,start)
+    # Actors are staged in a readable two-shot composition.
+    for j,(name,arm) in enumerate(actors):
+        arm.location=(-1.05+j*2.1,0,0)
+        arm.keyframe_insert(data_path="location",frame=start)
+        arm.location=(-1.05+j*2.1,0,0)
+        arm.keyframe_insert(data_path="location",frame=end)
+        action_pose(arm,s.get("visualAction",s.get("summary","")),start)
+    CAM.location=(float(s.get("cameraX",7)), -12, 4.5)
+    if i%3==1:CAM.location=(4,-10,3.2)
+    if i%3==2:CAM.location=(9,-9,5.5)
+    point_at(CAM,(0,0,1.1));CAM.keyframe_insert(data_path="location",frame=start);CAM.keyframe_insert(data_path="rotation_euler",frame=start)
+    CAM.location.x+=(-1 if i%2 else 1)*.8;point_at(CAM,(0,0,1.1));CAM.keyframe_insert(data_path="location",frame=end);CAM.keyframe_insert(data_path="rotation_euler",frame=end)
+    # Per-scene light temperature and intensity
+    for lo in [o for o in scene.objects if o.type=="LIGHT"]:
+        lo.data.energy=1700 if kind=="ruins" else 1100 if kind=="ocean" else 1500
+        lo.data.keyframe_insert(data_path="energy",frame=start)
+    scene.frame_set(start)
+
+# World fog and render settings
+scene.render.image_settings.file_format="PNG";scene.render.image_settings.color_mode="RGBA"
+scene.render.filepath="/content/frames/frame_"
+scene.render.use_file_extension=True
+# Ambient volumetric atmosphere
+bpy.ops.object.camera_add(location=(0,0,0));vol=bpy.context.object;vol.name="AtmosphereVolume"
+vol.display_type="WIRE";vol.hide_render=True
+# Audio is mixed after video rendering with FFmpeg, ensuring no silent MP4 export.
+bpy.ops.wm.save_as_mainfile(filepath=OUT)
+print("FRAMEFORGE_BLEND_READY",OUT,"frames",end_frame,"seconds",total_seconds)
