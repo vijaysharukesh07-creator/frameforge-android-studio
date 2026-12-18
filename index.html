@@ -55,13 +55,22 @@
 <button id="exportCharacter" class="ghost full-width">Export design JSON</button>
 <p class="hint">This is procedural 3D character generation, not yet AI mesh creation or a production animation rig.</p></section><section class="panel" id="riglab">
 <h2>Professional Rig & Animation Lab</h2><p class="hint">Import a rigged GLB/GLTF exported from Blender. This workspace edits a real imported armature; it does not pretend primitive demo geometry is a production character.</p>
-<div id="rigViewport" class="rig-viewport"><div class="rig-empty">Import a rigged .glb character to begin.</div></div>
+<div id="rigViewport" class="rig-viewport"><div class="rig-empty">Import a rigged .glb character to begin. Supports embedded skeletons, skin weights and embedded animation clips.</div></div>
 <label>Character asset (.glb / .gltf)<input id="rigFile" type="file" accept=".glb,.gltf,model/gltf-binary,model/gltf+json"></label>
 <div class="rig-toolbar"><button id="rigFrame" class="ghost">Frame model</button><button id="rigPlay">▶ Play</button><button id="rigStop" class="ghost">■ Stop</button></div>
 <label>Animation clip<select id="rigClip"><option value="">No model loaded</option></select></label>
 <label>Playback speed <output id="rigSpeedOut">1.00×</output><input id="rigSpeed" type="range" min="0" max="2" step=".05" value="1"></label>
 <label>Transform mode<select id="rigMode"><option value="rotate">Rotate</option><option value="translate">Move</option><option value="scale">Scale</option></select></label>
-<h3>Armature / bone hierarchy</h3><div id="rigBones" class="rig-bones">No armature loaded.</div>
+<h3>Animation timeline · 24 FPS</h3>
+<div class="rig-timeline-tools"><button id="rigAddKey" class="primary">◆ Key selected bone</button><button id="rigDeleteKey" class="ghost">Delete frame keys</button><button id="rigExportAnim" class="ghost">Export animation JSON</button></div>
+<label>Frame <output id="rigFrameOut">1 / 240</output><input id="rigTimeline" type="range" min="1" max="240" value="1"></label>
+<div class="rig-timeline-scroll"><div id="rigDopeSheet" class="rig-dope"><div class="rig-empty">Import a character and key bones to populate the Dope Sheet.</div></div></div>
+<label>Key interpolation<select id="rigInterpolation"><option value="smooth">Bezier-like smooth</option><option value="linear">Linear</option></select></label>
+<h3>Selected bone transform</h3><div id="rigSelectedBone" class="hint">No bone selected.</div>
+<div class="rig-transform-grid"><label>Position X<input id="bonePX" type="number" step=".01"></label><label>Position Y<input id="bonePY" type="number" step=".01"></label><label>Position Z<input id="bonePZ" type="number" step=".01"></label><label>Rotation X°<input id="boneRX" type="number" step="1"></label><label>Rotation Y°<input id="boneRY" type="number" step="1"></label><label>Rotation Z°<input id="boneRZ" type="number" step="1"></label></div>
+<button id="rigApplyTransform" class="ghost full-width">Apply numeric transform</button>
+<h3>Armature / bone hierarchy</h3><input id="rigBoneSearch" placeholder="Search bones…"><div id="rigBones" class="rig-bones">No armature loaded.</div>
+<h3>Scene assets</h3><div id="rigMeshes" class="rig-bones">No meshes loaded.</div>
 <p class="hint" id="rigStatus">Waiting for a rigged character. Export from Blender as glTF 2.0 with skinning and animations enabled.</p>
 </section>
 <section class="panel" id="scene">
