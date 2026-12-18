@@ -5,6 +5,9 @@
  const $=id=>document.getElementById(id);
  const state={plan:null,script:"",model:"gemini-3.8-flash"};
  const status=s=>{const n=$("movieDirectorStatus");if(n)n.textContent=s;};
+ const SCRIPT_MAX=1000000;
+ function updateScriptCount(){const field=$("movieScript"),counter=$("movieScriptCount");if(!field)return;if(field.value.length>SCRIPT_MAX)field.value=field.value.slice(0,SCRIPT_MAX);if(counter)counter.textContent=field.value.length.toLocaleString()+" / 1,000,000 characters";}
+ const scriptField=$("movieScript");if(scriptField){scriptField.maxLength=SCRIPT_MAX;scriptField.addEventListener("input",updateScriptCount);updateScriptCount();}
  const cleanJson=s=>{let t=String(s||"").trim().replace(/^\x60\x60\x60(?:json)?/i,"").replace(/\x60\x60\x60$/,"").trim();const a=t.indexOf("{"),b=t.lastIndexOf("}");if(a>=0&&b>a)t=t.slice(a,b+1);return JSON.parse(t);};
  const esc=s=>String(s??"");
  function renderPlan(plan){
