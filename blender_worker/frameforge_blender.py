@@ -1,4 +1,4 @@
-import bpy, json, math, os, sys, random
+import bpy, json, math, os, sys, random, re
 from mathutils import Vector, Euler
 
 # FrameForge Blender builder: deterministic procedural 3D scenes and a reusable articulated character.
@@ -158,12 +158,54 @@ def import_character_glb(name, relative_path):
     print("FRAMEFORGE_IMPORTED_ACTIONS",name,imported_action_names)
     return rig
 
+
+def normalize_bone_name(value):
+    value=value.lower().replace("mixamorig:","").replace("armature|","")
+    return re.sub(r"[^a-z0-9]","",value)
+
+def import_animation_fbx(name, relative_path, target_arm):
+    asset_path=os.path.join(os.path.dirname(os.path.abspath(PROJECT)),relative_path)
+    if not os.path.isfile(asset_path):
+        print("FRAMEFORGE_ANIMATION_FILE_MISSING",name,asset_path);return []
+    before_objects=set(bpy.data.objects);before_actions=set(bpy.data.actions)
+    try: bpy.ops.import_scene.fbx(filepath=asset_path,use_anim=True)
+    except Exception as exc:
+        print("FRAMEFORGE_FBX_IMPORT_ERROR",asset_path,str(exc));return []
+    imported=[o for o in bpy.data.objects if o not in before_objects]
+    source_rigs=[o for o in imported if o.type=="ARMATURE"]
+    source_bones=set(source_rigs[0].data.bones.keys()) if source_rigs else set()
+    target_by_norm={normalize_bone_name(b.name):b.name for b in target_arm.data.bones}
+    actions=[a for a in bpy.data.actions if a not in before_actions]
+    accepted=[]
+    for action in actions:
+        copied=action.copy();copied.name=name+"_Retarget_"+action.name
+        mapped_bones=set()
+        for fc in copied.fcurves:
+            match=re.search(r'pose\\.bones\\["([^"]+)"\\]',fc.data_path)
+            if not match: continue
+            source_name=match.group(1);target_name=target_by_norm.get(normalize_bone_name(source_name))
+            if target_name:
+                fc.data_path=fc.data_path.replace('["'+source_name+'"]','["'+target_name+'"]')
+                mapped_bones.add(target_name)
+        ratio=len(mapped_bones)/max(1,len(source_bones))
+        if len(mapped_bones)>=4 and ratio>=0.35:
+            copied["frameforge_owner"]=name;copied["frameforge_mapped_bones"]=len(mapped_bones)
+            accepted.append(copied.name)
+            print("FRAMEFORGE_RETARGET_OK",name,action.name,"mapped",len(mapped_bones),"of",len(source_bones))
+        else:
+            bpy.data.actions.remove(copied)
+            print("FRAMEFORGE_RETARGET_REJECTED",name,action.name,"mapped",len(mapped_bones),"of",len(source_bones))
+    for obj in imported: bpy.data.objects.remove(obj,do_unlink=True)
+    existing=set(json.loads(target_arm.get("frameforge_action_names","[]")))
+    target_arm["frameforge_action_names"]=json.dumps(sorted(existing|set(accepted)))
+    return accepted
+
 def apply_library_action(arm, clip_name, frame_start, frame_end, action_text=""):
     if not arm or arm.type!="ARMATURE": return False
     wanted=(clip_name or "").lower().strip()
     try: allowed=set(json.loads(arm.get("frameforge_action_names","[]")))
     except Exception: allowed=set()
-    available=[a for a in bpy.data.actions if not allowed or a.name in allowed]
+    available=[a for a in bpy.data.actions if a.name in allowed]
     action=next((a for a in available if wanted and wanted in a.name.lower()),None)
     if action is None and action_text:
         text=action_text.lower()
@@ -219,6 +261,8 @@ for i,ch in enumerate(CHARS[:6]):
     cname=ch.get("name","Character "+str(i+1));asset=character_assets.get(cname)
     rig=import_character_glb(cname,asset) if asset else None
     if rig is None: rig=make_character(cname,i,ch.get("description",""),ch.get("costume",""))
+    animation_files=DOC.get("assets",{}).get("animations",{}).get(cname,[])
+    for animation_file in animation_files: import_animation_fbx(cname,animation_file,rig)
     actors.append((cname,rig))
 if not actors:
     actors=[("Lead",make_character("Lead",0))]
