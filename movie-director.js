@@ -12,7 +12,13 @@
   $("moviePlanTitle").textContent=plan.projectTitle||"Untitled film";
   $("moviePlanSummary").textContent=plan.logline||"";
   const chars=$("movieCharacters");chars.replaceChildren();
-  (plan.characters||[]).forEach(c=>{const card=document.createElement("article");card.className="movie-card";const h=document.createElement("b");h.textContent=c.name||"Character";const p=document.createElement("p");p.textContent=[c.description,c.costume,"Emotional arc: "+(c.emotionalArc||"")].filter(Boolean).join(" · ");card.append(h,p);chars.append(card);});
+  const assetPanel=$("movieCharacterAssets");if(assetPanel)assetPanel.replaceChildren();
+  (plan.characters||[]).forEach((c,i)=>{
+   const card=document.createElement("article");card.className="movie-card";const h=document.createElement("b");h.textContent=c.name||"Character";
+   const p=document.createElement("p");p.textContent=[c.description,c.costume,"Emotional arc: "+(c.emotionalArc||"")].filter(Boolean).join(" · ");card.append(h,p);chars.append(card);
+   if(assetPanel){const upload=document.createElement("article");upload.className="movie-card";const label=document.createElement("label");label.textContent=(c.name||("Character "+(i+1)))+" · rigged GLB";
+    const input=document.createElement("input");input.type="file";input.accept=".glb,model/gltf-binary";input.id="characterAsset_"+i;label.append(input);upload.append(label);assetPanel.append(upload);}
+  });
   const scenes=$("movieScenes");scenes.replaceChildren();
   (plan.scenes||[]).forEach((s,i)=>{const card=document.createElement("article");card.className="movie-card";const h=document.createElement("b");h.textContent="Scene "+(s.number||i+1)+": "+(s.title||"Untitled");const meta=document.createElement("small");meta.textContent=(s.start??0)+"s – "+((Number(s.start)||0)+(Number(s.duration)||0))+"s · "+(s.location||"Location not specified");const p=document.createElement("p");p.textContent=s.summary||s.visualAction||"";const detail=document.createElement("p");detail.className="movie-detail";detail.textContent="Action: "+(s.visualAction||"—")+" | Camera: "+(s.camera||"—")+" | Sound: "+[s.music,s.sfx].filter(Boolean).join(", ");card.append(h,meta,p,detail);scenes.append(card);});
   $("moviePlanPanel").hidden=false;
@@ -35,7 +41,7 @@ Return ONLY valid JSON (no markdown) with this exact shape:
  "characters":[{"name":"string","description":"distinct appearance, age range if script supports it, body, face, personality","costume":"materials, layers, colors, symbols","emotionalArc":"string"}],
  "scenes":[{"number":1,"title":"string","location":"string","environment":"space|ruins|storm|ocean","summary":"story beat","visualAction":"specific visible action, acting, movement and interaction","camera":"shot size, lens feel, camera movement, composition","lighting":"motivated cinematic lighting","narration":"exact relevant script excerpt or concise matching line","start":0,"duration":20,"fx":"VFX and atmosphere","music":"music mood and intensity","sfx":"specific sound effects"}]
 }
-Rules: split into coherent scenes and meaningful shots, not one scene per sentence; durations must add up to approximately ${target} minutes; start times must be cumulative from 0; do not invent dialogue or change plot facts; detailed actions not static slideshow descriptions; environment must use one of the four allowed values; keep camera and lighting descriptions specific. If applying corrections, preserve all unaffected content and revise only what the correction requests.
+Rules: split into coherent scenes and meaningful shots; durations approximately ${target} minutes; cumulative start times; do not invent dialogue or change plot facts. Direct like an experienced animation director: specify anticipation, action, contact, recoil, recovery, body weight, eyelines, facial emotion and actor blocking. Use animationClip only when a named imported clip is known; never pretend an unavailable clip exists. Design varied shot sizes and camera lenses. Keep environment to the four supported values. Preserve unaffected content when applying corrections.
 
 VISUAL STYLE: ${style}
 TARGET RUNTIME: ${target} minutes.
@@ -80,7 +86,12 @@ ${correction||"None. Create the first complete plan."}`;
   try{
    const JSZip=(await import("https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm")).default;
    const zip=new JSZip();
-   const payload={format:"frameforge-blender-render-v1",script:state.script,plan:state.plan,approvedAt:new Date().toISOString()};
+   const assets={characters:{}};
+    (state.plan.characters||[]).forEach((ch,i)=>{
+     const input=document.getElementById("characterAsset_"+i),file=input?.files?.[0];
+     if(file){const safe=(ch.name||("character_"+(i+1))).replace(/[^a-z0-9_-]+/gi,"_");const path="assets/characters/"+safe+".glb";zip.file(path,file);assets.characters[ch.name]=path;}
+    });
+    const payload={format:"frameforge-blender-render-v2",script:state.script,plan:state.plan,assets,approvedAt:new Date().toISOString()};
    zip.file("project.json",JSON.stringify(payload,null,2));
    for(const [id,name] of [["movieNarrationFile","narration"],["movieMusicFile","music"],["movieSfxFile","sfx"]]){
     const file=$(id).files?.[0];if(file)zip.file(name+file.name.slice(file.name.lastIndexOf(".")),file);
