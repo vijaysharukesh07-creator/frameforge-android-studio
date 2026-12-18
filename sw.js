@@ -1,5 +1,5 @@
-const CACHE="frameforge-mobile-v15";
-const CORE=["./","./index.html","./styles.css","./app.js","./rig-studio.js","./production-studio.js","./cinema-pipeline.js","./sequencing-engine.js","./movie-director.js","./manifest.webmanifest"];
+const CACHE="frameforge-mobile-v16";
+const CORE=["./","./index.html","./styles.css","./app.js","./rig-studio.js","./production-studio.js","./cinema-pipeline.js","./sequencing-engine.js","./movie-director.js","./production-stages.js","./manifest.webmanifest"];
 self.addEventListener("install",e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE))));
 self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k))))));
 self.addEventListener("fetch",e=>{
