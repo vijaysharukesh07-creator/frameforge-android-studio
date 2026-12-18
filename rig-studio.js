@@ -7,7 +7,9 @@ const $=id=>document.getElementById(id);
 const host=$("rigViewport");
 if(host){
  let renderer,scene,camera,orbit,transform,mixer,model,skeletonHelper,clock;
- let clips=[],actions=[],selectedBone=null,playing=false;\n const rigKeys=JSON.parse(localStorage.getItem("frameforge.rigKeys")||"{}");\n let timelineFrame=1,timelinePlaying=false,lastTimelineTime=0;
+ let clips=[],actions=[],selectedBone=null,playing=false;
+ const rigKeys=JSON.parse(localStorage.getItem("frameforge.rigKeys")||"{}");
+ let timelineFrame=1,timelinePlaying=false,lastTimelineTime=0;
  const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
  scene=new THREE.Scene();scene.background=new THREE.Color("#090f1b");
  camera=new THREE.PerspectiveCamera(35,1,.01,1000);camera.position.set(3,2.2,5);
