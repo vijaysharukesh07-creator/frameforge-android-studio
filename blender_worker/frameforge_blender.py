@@ -111,14 +111,18 @@ def make_character(name,index,description="",costume=""):
       ("Boot L",(-.24,-.05,.14),(.27,.42,.2),MAT["gold"],"shin.L"),
       ("Boot R",(.24,-.05,.14),(.27,.42,.2),MAT["gold"],"shin.R")
     ]
+    def attach_to_bone(obj,bone_name):
+        world_matrix=obj.matrix_world.copy()
+        obj.parent=arm;obj.parent_type="BONE";obj.parent_bone=bone_name
+        obj.matrix_world=world_matrix
     for part,loc,scale,ma,bone in parts:
-        o=sphere(name+"_"+part,loc,scale,ma);o.parent=arm;o.parent_type="BONE";o.parent_bone=bone;o.matrix_parent_inverse=arm.matrix_world.inverted()
+        o=sphere(name+"_"+part,loc,scale,ma);attach_to_bone(o,bone)
     # Face detail, attached to head.
     for side in [-1,1]:
-        eye=sphere(name+"_Eye",(.12*side,-.27,1.91),(.065,.035,.07),MAT["white"]);eye.parent=arm;eye.parent_type="BONE";eye.parent_bone="head";eye.matrix_parent_inverse=arm.matrix_world.inverted()
-        pupil=sphere(name+"_Pupil",(.12*side,-.305,1.91),(.027,.018,.035),MAT["black"]);pupil.parent=arm;pupil.parent_type="BONE";pupil.parent_bone="head";pupil.matrix_parent_inverse=arm.matrix_world.inverted()
+        eye=sphere(name+"_Eye",(.12*side,-.27,1.91),(.065,.035,.07),MAT["white"]);attach_to_bone(eye,"head")
+        pupil=sphere(name+"_Pupil",(.12*side,-.305,1.91),(.027,.018,.035),MAT["black"]);attach_to_bone(pupil,"head")
     # Chest emblem and brow/helmet accent
-    emblem=cube(name+"_Chest_Emblem",(0,-.31,1.35),(.18,.045,.2),MAT["gold"],.025);emblem.parent=arm;emblem.parent_type="BONE";emblem.parent_bone="spine";emblem.matrix_parent_inverse=arm.matrix_world.inverted()
+    emblem=cube(name+"_Chest_Emblem",(0,-.31,1.35),(.18,.045,.2),MAT["gold"],.025);attach_to_bone(emblem,"spine")
     return arm
 
 actors=[]
