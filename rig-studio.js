@@ -18,7 +18,7 @@ if(host){
  renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1;
  host.appendChild(renderer.domElement);
  orbit=new OrbitControls(camera,renderer.domElement);orbit.enableDamping=true;orbit.dampingFactor=.07;orbit.target.set(0,1,0);
- transform=new TransformControls(camera,renderer.domElement);transform.setSize(.75);transform.addEventListener("dragging-changed",e=>orbit.enabled=!e.value);scene.add(transform.getHelper());
+ transform=new TransformControls(camera,renderer.domElement);transform.setSize(.75);transform.addEventListener("dragging-changed",e=>orbit.enabled=!e.value);transform.addEventListener("objectChange",()=>{if(selectedBone)syncBoneFields();});scene.add(transform.getHelper());
  scene.add(new THREE.HemisphereLight(0xc6dcff,0x202b3d,2));
  const key=new THREE.DirectionalLight(0xffe3c1,3.2);key.position.set(4,7,5);key.castShadow=true;scene.add(key);
  const fill=new THREE.DirectionalLight(0x72aaff,1.4);fill.position.set(-5,3,-4);scene.add(fill);
