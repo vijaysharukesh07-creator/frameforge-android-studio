@@ -70,7 +70,8 @@
 <div class="rig-transform-grid"><label>Position X<input id="bonePX" type="number" step=".01"></label><label>Position Y<input id="bonePY" type="number" step=".01"></label><label>Position Z<input id="bonePZ" type="number" step=".01"></label><label>Rotation X°<input id="boneRX" type="number" step="1"></label><label>Rotation Y°<input id="boneRY" type="number" step="1"></label><label>Rotation Z°<input id="boneRZ" type="number" step="1"></label></div>
 <button id="rigApplyTransform" class="ghost full-width">Apply numeric transform</button>
 <h3>Armature / bone hierarchy</h3><input id="rigBoneSearch" placeholder="Search bones…"><div id="rigBones" class="rig-bones">No armature loaded.</div>
-<h3>Scene assets</h3><div id="rigMeshes" class="rig-bones">No meshes loaded.</div>
+<h3>Inverse kinematics · CCD</h3><p class="hint">Choose a root and end bone in the same hierarchy chain, set a world-space target and solve a two-or-more joint chain.</p><div class="two"><label>Root bone<select id="ikRoot"><option value="">Load character first</option></select></label><label>End bone<select id="ikEnd"><option value="">Load character first</option></select></label></div><div class="rig-transform-grid"><label>Target X<input id="ikX" type="number" step=".05" value="0"></label><label>Target Y<input id="ikY" type="number" step=".05" value="1"></label><label>Target Z<input id="ikZ" type="number" step=".05" value="0"></label></div><div class="two"><button id="ikSolve">Solve IK</button><button id="ikReset" class="ghost">Reset target</button></div>
+<h3>Scene assets & skinning</h3><div id="rigMeshes" class="rig-bones">No meshes loaded.</div>
 <p class="hint" id="rigStatus">Waiting for a rigged character. Export from Blender as glTF 2.0 with skinning and animations enabled.</p>
 </section>
 <section class="panel" id="scene">
