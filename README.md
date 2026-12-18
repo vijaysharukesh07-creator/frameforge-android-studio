@@ -67,3 +67,10 @@ The project is a static site and can be hosted on GitHub Pages. It loads Three.j
 - `app.js` — original scene and browser recording prototype
 - `rig-studio.js` — GLB import, armature controls, animation timeline, IK and rig tools
 - `sw.js` — service worker cache
+
+
+## Production pipeline additions (experimental)
+- Production tools now attach to the imported Rig Lab character: per-vertex skin influence editing, morph-target facial sliders, a Bézier handle metadata panel, camera-shot bookmarks, audio level preview controls and GLB export of keyed bone tracks.
+- GLB export uses a cloned skinned hierarchy and writes position, quaternion and scale tracks from FrameForge keys. Validate exported files in Blender before relying on them.
+- The graph panel currently stores handle metadata but does **not yet drive Bézier-evaluated playback**. Facial sliders only work when the imported GLB already contains morph targets; automatic phoneme alignment/lip-sync is not included. Weight painting is vertex-index based, not a viewport brush. Shot bookmarks are not yet a continuous multi-shot edit timeline. IK/FK selector is a workflow mode switch, not a full auto-rig/constraint authoring system.
+- Audio controls provide preview level adjustment only. They do not yet mux narration and music into the final video. The browser render remains a short WebM viewport capture; a full cinematic renderer, shot compositor and final audio/video export pipeline are still outstanding.
