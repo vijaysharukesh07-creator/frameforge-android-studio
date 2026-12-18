@@ -5,3 +5,10 @@
 .character-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.approve-button{background:#1d493e;border:1px solid #398a72;color:#c6ffea;border-radius:9px;padding:11px;font-weight:700}
 .approved-list{display:grid;gap:7px}.approved-item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px;background:#0a1220;border:1px solid #29364c;border-radius:9px}
 .full-width{width:100%;margin-top:9px}.tabs{grid-template-columns:repeat(5,minmax(0,1fr))}.tabs button{font-size:11px;padding:10px 2px}
+
+.animation-desk{margin-top:16px;padding:12px;background:#0b1422;border:1px solid #30415a;border-radius:12px}
+.animation-desk h3{margin:2px 0 6px;font-size:15px}
+.keyframe-list{display:flex;flex-wrap:wrap;gap:6px;min-height:30px;margin:8px 0;color:#91a0b8;font-size:11px}
+.keyframe-chip{background:#4b3671;border-color:#8061b4;color:#f3eaff;padding:7px 10px}
+#timelineFrame{accent-color:#66d9bd}
+#frameLabel{float:right;color:#78e4c6;font-variant-numeric:tabular-nums}
