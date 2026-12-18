@@ -1,0 +1,81 @@
+/* FrameForge Movie Director — Gemini-powered script breakdown.
+   API keys are kept only in this page's memory and are never saved to localStorage. */
+(()=>{
+ "use strict";
+ const $=id=>document.getElementById(id);
+ const state={plan:null,script:"",model:"gemini-3.8-flash"};
+ const status=s=>{const n=$("movieDirectorStatus");if(n)n.textContent=s;};
+ const cleanJson=s=>{let t=String(s||"").trim().replace(/^\x60\x60\x60(?:json)?/i,"").replace(/\x60\x60\x60$/,"").trim();const a=t.indexOf("{"),b=t.lastIndexOf("}");if(a>=0&&b>a)t=t.slice(a,b+1);return JSON.parse(t);};
+ const esc=s=>String(s??"");
+ function renderPlan(plan){
+  state.plan=plan;
+  $("moviePlanTitle").textContent=plan.projectTitle||"Untitled film";
+  $("moviePlanSummary").textContent=plan.logline||"";
+  const chars=$("movieCharacters");chars.replaceChildren();
+  (plan.characters||[]).forEach(c=>{const card=document.createElement("article");card.className="movie-card";const h=document.createElement("b");h.textContent=c.name||"Character";const p=document.createElement("p");p.textContent=[c.description,c.costume,"Emotional arc: "+(c.emotionalArc||"")].filter(Boolean).join(" · ");card.append(h,p);chars.append(card);});
+  const scenes=$("movieScenes");scenes.replaceChildren();
+  (plan.scenes||[]).forEach((s,i)=>{const card=document.createElement("article");card.className="movie-card";const h=document.createElement("b");h.textContent="Scene "+(s.number||i+1)+": "+(s.title||"Untitled");const meta=document.createElement("small");meta.textContent=(s.start??0)+"s – "+((Number(s.start)||0)+(Number(s.duration)||0))+"s · "+(s.location||"Location not specified");const p=document.createElement("p");p.textContent=s.summary||s.visualAction||"";const detail=document.createElement("p");detail.className="movie-detail";detail.textContent="Action: "+(s.visualAction||"—")+" | Camera: "+(s.camera||"—")+" | Sound: "+[s.music,s.sfx].filter(Boolean).join(", ");card.append(h,meta,p,detail);scenes.append(card);});
+  $("moviePlanPanel").hidden=false;
+  $("movieApprove").disabled=false;
+ }
+ async function direct(){
+  const key=$("movieGeminiKey").value.trim(),script=$("movieScript").value.trim();
+  if(!key){status("Add your Gemini API key. It is used only for this page session.");return;}
+  if(script.length<80){status("Paste the complete script (at least 80 characters) first.");return;}
+  state.script=script;
+  const correction=$("movieCorrection").value.trim();
+  const target=Number($("movieTargetMinutes").value)||30;
+  const style=$("movieVisualStyle").value;
+  const prior=state.plan?JSON.stringify(state.plan):"No previous plan.";
+  const prompt=`You are the lead director and production planner for FrameForge, a cinematic 3D animated-film pipeline. Turn the user's COMPLETE script into a production-ready storyboard plan. Do not rewrite or omit story events. Preserve character identities and continuity. Prioritize visible physical action, expressive acting, staging, detailed environments, cinematic camera language, motivated lighting, VFX, narration coverage, music and sound effects. This plan will be reviewed by the filmmaker before production.
+
+Return ONLY valid JSON (no markdown) with this exact shape:
+{
+ "projectTitle":"string","logline":"string","visualStyle":"string",
+ "characters":[{"name":"string","description":"distinct appearance, age range if script supports it, body, face, personality","costume":"materials, layers, colors, symbols","emotionalArc":"string"}],
+ "scenes":[{"number":1,"title":"string","location":"string","environment":"space|ruins|storm|ocean","summary":"story beat","visualAction":"specific visible action, acting, movement and interaction","camera":"shot size, lens feel, camera movement, composition","lighting":"motivated cinematic lighting","narration":"exact relevant script excerpt or concise matching line","start":0,"duration":20,"fx":"VFX and atmosphere","music":"music mood and intensity","sfx":"specific sound effects"}]
+}
+Rules: split into coherent scenes and meaningful shots, not one scene per sentence; durations must add up to approximately ${target} minutes; start times must be cumulative from 0; do not invent dialogue or change plot facts; detailed actions not static slideshow descriptions; environment must use one of the four allowed values; keep camera and lighting descriptions specific. If applying corrections, preserve all unaffected content and revise only what the correction requests.
+
+VISUAL STYLE: ${style}
+TARGET RUNTIME: ${target} minutes.
+USER SCRIPT:
+${script}
+
+PREVIOUS PLAN:
+${prior}
+
+USER CORRECTIONS:
+${correction||"None. Create the first complete plan."}`;
+  const btn=$("movieAnalyze");btn.disabled=true;status("Gemini is reading the script and building the film plan…");
+  try{
+   const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(state.model)+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify({contents:[{role:"user",parts:[{text:prompt}]}],generationConfig:{responseMimeType:"application/json",temperature:.35,maxOutputTokens:16000}})});
+   const data=await response.json();
+   if(!response.ok)throw new Error(data.error?.message||("Gemini API returned "+response.status));
+   const raw=data.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("")||"";
+   const plan=cleanJson(raw);
+   if(!Array.isArray(plan.scenes)||!plan.scenes.length)throw new Error("Gemini returned no scenes. Try again or shorten the script.");
+   plan.scenes=plan.scenes.map((s,i)=>({...s,number:s.number||i+1,start:Number(s.start)||0,duration:Math.max(1,Number(s.duration)||20)}));
+   renderPlan(plan);status("Plan ready: "+plan.characters?.length+" characters, "+plan.scenes.length+" scenes. Review it before applying.");
+  }catch(e){status("Director error: "+e.message);}
+  finally{btn.disabled=false;}
+ }
+ function approve(){
+  if(!state.plan)return;
+  const plan=state.plan;
+  const cues=(plan.scenes||[]).map(s=>({time:Number(s.start)||0,type:"scene",value:["space","ruins","storm","ocean"].includes(s.environment)?s.environment:"space",actorFrame:1,note:[s.title,s.visualAction,s.camera,s.lighting,s.fx].filter(Boolean).join(" — ")}));
+  const duration=Math.max(1,...(plan.scenes||[]).map(s=>(Number(s.start)||0)+(Number(s.duration)||0)));
+  window.dispatchEvent(new CustomEvent("frameforge:director-plan",{detail:{plan,cues,duration}}));
+  status("Approved storyboard sent to the Cinematic Sequencer. Note: this applies scene timing and environment cues; detailed generated assets and character animation still need the production renderer.");
+ }
+ function exportPlan(){
+  if(!state.plan)return;
+  const payload={format:"frameforge-movie-director-v1",script:state.script,plan:state.plan,approvedAt:new Date().toISOString()};
+  const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="frameforge-movie-plan.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),20000);
+ }
+ $("movieAnalyze").addEventListener("click",direct);
+ $("movieCorrect").addEventListener("click",()=>{if(!state.plan){status("Create a first plan before requesting corrections.");return;}direct();});
+ $("movieApprove").addEventListener("click",approve);
+ $("movieExportPlan").addEventListener("click",exportPlan);
+ $("movieLoadPlan").addEventListener("change",async e=>{const f=e.target.files?.[0];if(!f)return;try{const d=JSON.parse(await f.text());state.script=d.script||"";$("movieScript").value=state.script;renderPlan(d.plan||d);status("Saved storyboard loaded. You can correct or approve it.");}catch(err){status("Could not load plan: "+err.message);}});
+})();
