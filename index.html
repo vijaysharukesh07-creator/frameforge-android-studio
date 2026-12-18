@@ -28,7 +28,7 @@
     <button class="tab active" data-tab="character">Character</button><button class="tab" data-tab="riglab">Rig Lab</button><button class="tab" data-tab="scene">Scene</button>
     <button class="tab" data-tab="audio">Audio</button>
     <button class="tab" data-tab="ai">AI Director</button>
-    <button class="tab" data-tab="export">Export</button>
+    <button class="tab" data-tab="production">Production</button><button class="tab" data-tab="export">Export</button>
   </nav>
 
   <section class="panel active" id="character">
@@ -131,6 +131,28 @@
     <p class="hint">The Blender renderer builds procedural 3D characters, environments and keyframed actions from this plan. It is a foundation rig, not yet a studio-grade sculpt, motion-capture or facial-performance system.</p>
   </section>
 
+  <section class="panel" id="production">
+    <h2>Free Production Control Center</h2>
+    <p class="hint">Eight production stages with a shot approval gate. This is a free-first workflow coordinator, not a claim that the browser itself performs professional sculpting, retargeting or simulation.</p>
+    <div id="productionStageList" class="production-stage-list"></div>
+    <h3>Shot-by-shot animation review</h3>
+    <p id="shotReviewSummary" class="hint">Generate or load a storyboard to begin.</p>
+    <div class="two"><button id="approveAllShots" class="ghost">Approve all shots</button><button id="resetShotReviews" class="ghost">Reset reviews</button></div>
+    <div id="shotReviewList" class="production-stage-list"></div>
+    <h3>Text-to-character production brief</h3>
+    <p class="hint">Export the director's character bible as a detailed modeling/rigging handoff. This does not automatically create a professional 3D mesh.</p>
+    <button id="downloadCharacterBrief" class="primary">Export character creation briefs (.json)</button>
+    <h3>Free toolchain</h3>
+    <ul class="free-tool-links">
+      <li><a href="https://www.blender.org/" target="_blank" rel="noopener">Blender — modeling, rigging, animation, simulations and rendering</a></li>
+      <li><a href="https://www.reallusion.com/auto-rig/accurig/" target="_blank" rel="noopener">AccuRIG — free standalone auto-rigging</a></li>
+      <li><a href="https://www.mixamo.com/" target="_blank" rel="noopener">Mixamo — free humanoid rigging and motion clips (account required)</a></li>
+      <li><a href="https://audacityteam.org/" target="_blank" rel="noopener">Audacity — audio editing and mixing</a></li>
+      <li><a href="https://ffmpeg.org/" target="_blank" rel="noopener">FFmpeg — free audio/video muxing</a></li>
+      <li><a href="https://github.com/DanielSWolf/rhubarb-lip-sync" target="_blank" rel="noopener">Rhubarb Lip Sync — local phonetic mouth-cue generation</a></li>
+    </ul>
+    <p class="hint">Free services can have limits; Colab GPU access is not guaranteed. Use short previews and validate every imported rig and animation before long renders.</p>
+  </section>
   <section class="panel" id="export">
     <h2>Render & export</h2>
     <div class="specs"><div><b id="resLabel">1280 × 720</b><small>Output canvas</small></div><div><b>24 FPS</b><small>Target frame rate</small></div><div><b>WebM</b><small>Browser format</small></div></div>
@@ -150,5 +172,6 @@
 <script type="module" src="cinema-pipeline.js"></script>
 <script type="module" src="sequencing-engine.js"></script>
 <script src="movie-director.js"></script>
+<script src="production-stages.js"></script>
 </body>
 </html>
