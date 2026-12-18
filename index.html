@@ -114,7 +114,7 @@
     <div id="moviePlanPanel" hidden>
       <h3 id="moviePlanTitle">Film plan</h3><p id="moviePlanSummary" class="hint"></p>
       <h3>Character bible · review these designs</h3><div id="movieCharacters" class="movie-card-list"></div>
-      <h3>Optional approved 3D character models</h3><p class="hint">Upload a rigged .GLB for each character to replace the basic procedural fallback. Use weighted meshes, a working armature and embedded animation clips. A model file alone does not guarantee film-quality animation.</p><div id="movieCharacterAssets" class="movie-card-list"></div>
+      <h3>Optional approved 3D character models</h3><p class="hint">Upload a production-ready rigged .GLB and optional compatible animation .FBX files for each character. FrameForge attempts bone-name retargeting for matching skeletons. Animation clips from Mixamo or AccuRIG/ActorCore must use compatible humanoid bone naming and rest pose; unmatched clips are rejected rather than silently applied. This is asset-driven animation, not automatic studio-grade sculpting or motion capture.</p><div id="movieCharacterAssets" class="movie-card-list"></div>
       <h3>Scene-by-scene storyboard</h3><div id="movieScenes" class="movie-card-list"></div>
       <button id="movieApprove" class="primary">3 · Approve plan and send scene cues</button>
       <button id="movieExportPlan" class="ghost full-width">Save complete script + storyboard project (.json)</button>
