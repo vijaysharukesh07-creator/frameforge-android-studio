@@ -17,7 +17,7 @@ jobs:
       - name: Validate Blender Python syntax
         run: python -m py_compile blender_worker/frameforge_blender.py
       - name: Validate browser JavaScript syntax
-        run: node --check movie-director.js
+        run: node --check movie-director.js && node --check app.js && node --check ui-bootstrap.js && node --check rig-studio.js && node --check production-studio.js && node --check cinema-pipeline.js && node --check sequencing-engine.js
       - name: Validate production stage manager JavaScript
         run: node --check production-stages.js
       - name: Validate Colab notebook JSON
