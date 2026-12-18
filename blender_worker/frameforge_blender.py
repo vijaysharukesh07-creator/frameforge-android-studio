@@ -300,32 +300,61 @@ def set_visible(objs,visible,frame):
         o.hide_render=not visible;o.keyframe_insert(data_path="hide_render",frame=frame)
         o.hide_viewport=not visible;o.keyframe_insert(data_path="hide_viewport",frame=frame)
 
-def action_pose(arm,kind,frame):
-    pose=arm.pose.bones
-    # Reset all pose channels at scene boundary, then layer the scene's described action.
-    for b in pose:
-        b.rotation_mode="XYZ";b.rotation_euler=(0,0,0);b.keyframe_insert(data_path="rotation_euler",frame=frame)
-        b.rotation_euler=(0,0,0);b.keyframe_insert(data_path="rotation_euler",frame=frame+min(24, max(8, int(fps*.8))))
-    k=(kind or "").lower()
-    if any(w in k for w in ("fight","punch","strike","attack","battle")):
-        pose["arm.R"].rotation_euler[1]=-1.25;pose["forearm.R"].rotation_euler[1]=-.6
-        pose["spine"].rotation_euler[1]=-.18;pose["leg.L"].rotation_euler[1]=.3
-    elif any(w in k for w in ("walk","run","approach","move","escape")):
-        for f,sign in ((frame,1),(frame+12,-1),(frame+24,1),(frame+36,-1)):
-            pose["leg.L"].rotation_euler[1]=.55*sign;pose["leg.L"].keyframe_insert(data_path="rotation_euler",frame=f)
-            pose["leg.R"].rotation_euler[1]=-.55*sign;pose["leg.R"].keyframe_insert(data_path="rotation_euler",frame=f)
-            pose["arm.L"].rotation_euler[1]=-.4*sign;pose["arm.L"].keyframe_insert(data_path="rotation_euler",frame=f)
-            pose["arm.R"].rotation_euler[1]=.4*sign;pose["arm.R"].keyframe_insert(data_path="rotation_euler",frame=f)
-    elif any(w in k for w in ("look","reveal","discover","stare")):
-        pose["head"].rotation_euler[1]=-.25;pose["head"].keyframe_insert(data_path="rotation_euler",frame=frame+8)
-    elif any(w in k for w in ("fall","collapse","kneel","defeat")):
-        pose["spine"].rotation_euler[1]=.65;pose["spine"].keyframe_insert(data_path="rotation_euler",frame=frame+12)
-        pose["leg.L"].rotation_euler[1]=.8;pose["leg.L"].keyframe_insert(data_path="rotation_euler",frame=frame+12)
+def animate_procedural_actor(arm,kind,frame_start,frame_end,role=0):
+    pose=arm.pose.bones;duration=max(12,frame_end-frame_start);k=(kind or "").lower()
+    def key(bone,frame,rot):
+        if bone not in pose:return
+        b=pose[bone];b.rotation_mode="XYZ";b.rotation_euler=rot
+        b.keyframe_insert(data_path="rotation_euler",frame=int(frame),group=bone)
+    # Neutral start and end prevent stale poses leaking between storyboard shots.
+    for name in pose.keys():
+        key(name,frame_start,(0,0,0));key(name,frame_end,(0,0,0))
+    def beat(t):return frame_start+int(duration*t)
+    if any(w in k for w in ("fight","punch","strike","attack","battle","hit","block","dodge")):
+        # Five-beat performance: anticipation -> committed action -> impact -> recoil -> recovery.
+        if role==0:
+            key("spine",beat(.12),(0,-.22,.12));key("arm.R",beat(.12),(0,-.9,-.2));key("forearm.R",beat(.12),(0,-.7,0))
+            key("spine",beat(.34),(0,.16,-.12));key("arm.R",beat(.34),(0,1.15,.08));key("forearm.R",beat(.34),(0,-.15,0))
+            key("spine",beat(.43),(0,.28,-.18));key("arm.R",beat(.43),(0,.65,0));key("forearm.R",beat(.43),(0,-.35,0))
+            key("spine",beat(.62),(0,-.12,.08));key("arm.R",beat(.62),(0,.25,0));key("forearm.R",beat(.62),(0,-.1,0))
+            key("leg.L",beat(.34),(0,.22,0));key("leg.R",beat(.34),(0,-.18,0))
+        else:
+            key("spine",beat(.12),(0,-.08,0));key("arm.L",beat(.12),(0,-.8,-.25));key("arm.R",beat(.12),(0,-.8,.25))
+            key("forearm.L",beat(.3),(0,-.8,0));key("forearm.R",beat(.3),(0,-.8,0))
+            key("spine",beat(.43),(0,-.5,0));key("head",beat(.43),(0,-.25,0))
+            key("leg.L",beat(.43),(0,.35,0));key("leg.R",beat(.43),(0,-.25,0))
+            key("spine",beat(.68),(0,-.18,0));key("head",beat(.68),(0,-.08,0))
+    elif any(w in k for w in ("run","sprint","chase","escape","walk","approach","move")):
+        cycles=max(1,min(5,int(duration/18)))
+        for step in range(cycles*2+1):
+            t=step/(cycles*2);f=beat(t);sign=1 if step%2==0 else -1
+            key("leg.L",f,(0,.62*sign,0));key("leg.R",f,(0,-.62*sign,0))
+            key("arm.L",f,(0,-.42*sign,0));key("arm.R",f,(0,.42*sign,0))
+            key("spine",f,(.035*sign,0,.025*sign))
+        if any(w in k for w in ("run","sprint","chase","escape")):
+            arm.location.x += (-1 if role else 1)*.8
+            arm.keyframe_insert(data_path="location",frame=beat(.85))
+    elif any(w in k for w in ("fall","collapse","kneel","defeat","knockdown")):
+        key("spine",beat(.18),(0,-.18,0));key("arm.L",beat(.18),(0,-.35,-.3));key("arm.R",beat(.18),(0,-.35,.3))
+        key("spine",beat(.52),(0,.85,0));key("head",beat(.52),(0,.4,0))
+        key("leg.L",beat(.52),(0,.75,0));key("leg.R",beat(.52),(0,.45,0))
+        key("arm.L",beat(.52),(0,-.8,-.35));key("arm.R",beat(.52),(0,-.8,.35))
+        key("spine",beat(.82),(0,.68,0));key("head",beat(.82),(0,.28,0))
+    elif any(w in k for w in ("look","reveal","discover","stare","turn")):
+        key("spine",beat(.2),(0,-.06,.08));key("head",beat(.42),(0,-.3,.08))
+        key("head",beat(.72),(0,-.22,.04));key("arm.L",beat(.5),(0,-.18,-.12))
     else:
-        pose["arm.L"].rotation_euler[1]=-.18;pose["arm.L"].keyframe_insert(data_path="rotation_euler",frame=frame+10)
-    if arm.animation_data and arm.animation_data.action:
-        for fc in arm.animation_data.action.fcurves:
-            for kp in fc.keyframe_points:kp.interpolation="BEZIER"
+        # Subtle breathing and weight shifts instead of a frozen mannequin.
+        for t,amount in ((0,0),(.25,.035),(.5,0),(.75,-.025),(1,0)):
+            f=beat(t);key("spine",f,(amount,0,0))
+            key("arm.L",f,(0,-.08+amount,-.03));key("arm.R",f,(0,.08-amount,.03))
+    if arm.animation_data:
+        for track in arm.animation_data.nla_tracks:
+            for strip in track.strips: strip.blend_type="REPLACE"
+        action=arm.animation_data.action
+        if action:
+            for fc in action.fcurves:
+                for kp in fc.keyframe_points:kp.interpolation="BEZIER"
 
 fps=24
 total_seconds=0
@@ -354,17 +383,20 @@ for i,s in enumerate(SCENES):
         kind="ruins" if any(x in txt for x in ("city","castle","ruin","battlefield")) else "ocean" if "ocean" in txt else "storm" if any(x in txt for x in ("storm","ash","fire")) else "space"
     for k,objs in envs.items():set_visible(objs,k==kind,start)
     # Actors are staged in a readable two-shot composition.
+    actor_actions=s.get("characterActions",[])
     for j,(name,arm) in enumerate(actors):
-        arm.location=(-1.05+j*2.1,0,0)
-        arm.keyframe_insert(data_path="location",frame=start)
-        arm.location=(-1.05+j*2.1,0,0)
-        arm.keyframe_insert(data_path="location",frame=end)
-        clip=s.get("animationClip","")
-        action_text=s.get("visualAction",s.get("summary",""))
+        actor_plan=next((a for a in actor_actions if str(a.get("character","")).strip().lower()==name.strip().lower()),{})
+        action_text=actor_plan.get("action",s.get("visualAction",s.get("summary","")))
+        emotion=actor_plan.get("emotion",s.get("emotion",s.get("facialActing","")))
+        clip=actor_plan.get("animationClip",s.get("animationClip",""))
+        is_combat=any(w in (action_text+" "+s.get("visualAction","")).lower() for w in ("fight","punch","strike","attack","battle","hit","block","dodge"))
+        base_x=(-.92 if j==0 else .92 if j==1 and is_combat else -1.05+j*2.1)
+        arm.location=(base_x,0,0);arm.keyframe_insert(data_path="location",frame=start)
+        arm.location=(base_x,0,0);arm.keyframe_insert(data_path="location",frame=end)
         used_clip=apply_library_action(arm,clip,start,end,action_text) if arm.get("frameforge_character") else False
         if not used_clip and not arm.get("frameforge_character"):
-            action_pose(arm,s.get("visualAction",s.get("summary","")),start)
-        apply_facial_performance(arm,s.get("emotion",s.get("facialActing","")),start,end)
+            animate_procedural_actor(arm,action_text,start,end,j)
+        apply_facial_performance(arm,emotion,start,end)
     CAM.data.lens=max(18.0,min(120.0,float(s.get("cameraLens",42) or 42)))
     CAM.data.keyframe_insert(data_path="lens",frame=start)
     CAM.location=(float(s.get("cameraX",7)), -12, 4.5)
