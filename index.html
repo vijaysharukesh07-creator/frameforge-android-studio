@@ -25,7 +25,7 @@
   </section>
 
   <nav class="tabs">
-    <button class="tab active" data-tab="character">Character</button><button class="tab" data-tab="scene">Scene</button>
+    <button class="tab active" data-tab="character">Character</button><button class="tab" data-tab="riglab">Rig Lab</button><button class="tab" data-tab="scene">Scene</button>
     <button class="tab" data-tab="audio">Audio</button>
     <button class="tab" data-tab="ai">AI Director</button>
     <button class="tab" data-tab="export">Export</button>
@@ -53,7 +53,18 @@
 <p class="hint">Timeline runs at 24 fps. Custom keyframes are saved in this browser. This is a starter rig made from hierarchical pivots, not yet a full Blender-grade deforming skeletal rig.</p>
 </div><h3>Approved characters</h3><div id="approvedCharacters" class="approved-list"></div>
 <button id="exportCharacter" class="ghost full-width">Export design JSON</button>
-<p class="hint">This is procedural 3D character generation, not yet AI mesh creation or a production animation rig.</p></section><section class="panel" id="scene">
+<p class="hint">This is procedural 3D character generation, not yet AI mesh creation or a production animation rig.</p></section><section class="panel" id="riglab">
+<h2>Professional Rig & Animation Lab</h2><p class="hint">Import a rigged GLB/GLTF exported from Blender. This workspace edits a real imported armature; it does not pretend primitive demo geometry is a production character.</p>
+<div id="rigViewport" class="rig-viewport"><div class="rig-empty">Import a rigged .glb character to begin.</div></div>
+<label>Character asset (.glb / .gltf)<input id="rigFile" type="file" accept=".glb,.gltf,model/gltf-binary,model/gltf+json"></label>
+<div class="rig-toolbar"><button id="rigFrame" class="ghost">Frame model</button><button id="rigPlay">▶ Play</button><button id="rigStop" class="ghost">■ Stop</button></div>
+<label>Animation clip<select id="rigClip"><option value="">No model loaded</option></select></label>
+<label>Playback speed <output id="rigSpeedOut">1.00×</output><input id="rigSpeed" type="range" min="0" max="2" step=".05" value="1"></label>
+<label>Transform mode<select id="rigMode"><option value="rotate">Rotate</option><option value="translate">Move</option><option value="scale">Scale</option></select></label>
+<h3>Armature / bone hierarchy</h3><div id="rigBones" class="rig-bones">No armature loaded.</div>
+<p class="hint" id="rigStatus">Waiting for a rigged character. Export from Blender as glTF 2.0 with skinning and animations enabled.</p>
+</section>
+<section class="panel" id="scene">
     <h2>Scene controls</h2>
     <label>Scene title<input id="sceneTitle" value="Escape from the Void"></label>
     <div class="two">
@@ -100,5 +111,6 @@
 </main>
 <footer>FRAMEFORGE MOBILE · Local-first prototype · No paid cloud required</footer>
 <script type="module" src="app.js"></script>
+<script type="module" src="rig-studio.js"></script>
 </body>
 </html>
