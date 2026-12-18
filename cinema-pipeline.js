@@ -15,7 +15,7 @@ if(host){
  <div class="progress"><div id="filmProgress"></div></div><p id="filmStatus" class="hint">Import a GLB in Rig Lab, create camera shots, then connect it here.</p><a id="filmDownload" hidden download="frameforge-film.webm">Download rendered film</a>
  <p class="hint">Real-time WebM capture, not offline path tracing. Keep the app open. Long 1080p renders may exceed mobile memory. MP4 and cloud GPU rendering are not included.</p>`;
  $("export").append(ui);
- let renderer=null,scene=null,camera=null,actor=null,raf=0,recorder=null,chunks=[],audioCtx=null,voice=null,music=null,voiceGain=null,musicGain=null,voiceUrl=null,musicUrl=null,recording=false;
+ let renderer=null,scene=null,camera=null,actor=null,raf=0,recorder=null,chunks=[],audioCtx=null,audioOut=null,voice=null,music=null,voiceGain=null,musicGain=null,voiceUrl=null,musicUrl=null,recording=false;
  const getShots=()=>window.FrameForgeShots||[];
  function status(s){$("filmStatus").textContent=s;}
  function init(){
@@ -37,9 +37,9 @@ if(host){
  function draw(){if(renderer)renderer.render(scene,camera);}
  function shots(){const s=getShots();return s.length?s.slice().sort((a,b)=>(a.start||1)-(b.start||1)):[{name:"Preview",start:1,duration:120,camera:{position:[0,2.2,7],quaternion:[0,0,0,1],fov:38}}];}
  function atTime(seconds,fps){const list=shots();let f=seconds*fps,shot=list[list.length-1],offset=shot.duration;for(const s of list){if(f<s.duration){shot=s;offset=f;break;}f-=s.duration;}if(shot.camera){camera.position.fromArray(shot.camera.position);camera.quaternion.fromArray(shot.camera.quaternion);camera.fov=shot.camera.fov||38;camera.updateProjectionMatrix();}const frame=Math.max(1,Math.min(240,Math.round((shot.start||1)+offset)));if(actor)rig()?.applyFrameTo(actor,frame);draw();return {shot,frame,total:list.reduce((a,s)=>a+s.duration,0)};}
- function initAudio(){if(!audioCtx){audioCtx=new AudioContext();voiceGain=audioCtx.createGain();musicGain=audioCtx.createGain();voiceGain.connect(audioCtx.destination);musicGain.connect(audioCtx.destination);voice=new Audio();music=new Audio();voice.loop=false;music.loop=true;voice.preload=music.preload="auto";}return audioCtx;}
- $("filmVoiceFile").onchange=e=>{const f=e.target.files?.[0];if(!f)return;initAudio();if(voiceUrl)URL.revokeObjectURL(voiceUrl);voiceUrl=URL.createObjectURL(f);voice.src=voiceUrl;status("Narration loaded: "+f.name);};
- $("filmMusicFile").onchange=e=>{const f=e.target.files?.[0];if(!f)return;initAudio();if(musicUrl)URL.revokeObjectURL(musicUrl);musicUrl=URL.createObjectURL(f);music.src=musicUrl;status("Music loaded: "+f.name);};
+ function initAudio(){if(!audioCtx){audioCtx=new AudioContext();voiceGain=audioCtx.createGain();musicGain=audioCtx.createGain();audioOut=audioCtx.createMediaStreamDestination();voiceGain.connect(audioCtx.destination);musicGain.connect(audioCtx.destination);voiceGain.connect(audioOut);musicGain.connect(audioOut);voice=new Audio();music=new Audio();voice.loop=false;music.loop=true;voice.preload=music.preload="auto";}return audioCtx;}
+ $("filmVoiceFile").onchange=e=>{const f=e.target.files?.[0];if(!f)return;initAudio();if(voiceUrl)URL.revokeObjectURL(voiceUrl);voiceUrl=URL.createObjectURL(f);voice.src=voiceUrl;if(!voice.__ffSource){audioCtx.createMediaElementSource(voice).connect(voiceGain);voice.__ffSource=true;}status("Narration loaded: "+f.name);};
+ $("filmMusicFile").onchange=e=>{const f=e.target.files?.[0];if(!f)return;initAudio();if(musicUrl)URL.revokeObjectURL(musicUrl);musicUrl=URL.createObjectURL(f);music.src=musicUrl;if(!music.__ffSource){audioCtx.createMediaElementSource(music).connect(musicGain);music.__ffSource=true;}status("Music loaded: "+f.name);};
  function mix(){if(!audioCtx)return;const v=Number($("filmVoiceLevel").value)/100,m=Number($("filmMusicLevel").value)/100;voiceGain.gain.setTargetAtTime(v,audioCtx.currentTime,.04);musicGain.gain.setTargetAtTime(m*($("filmDuck").checked&&voice&&!voice.paused?.28:1),audioCtx.currentTime,.08);$("filmVoiceOut").textContent=Math.round(v*100)+"%";$("filmMusicOut").textContent=Math.round(m*100)+"%";}
  ["filmVoiceLevel","filmMusicLevel","filmDuck"].forEach(id=>$(id).addEventListener("input",mix));
  $("connectFilm").onclick=connect;
@@ -51,7 +51,7 @@ if(host){
   if(seconds>1800&&!confirm("This is longer than 30 minutes. Mobile capture may fail. Continue?"))return;
   const oldRatio=renderer.getPixelRatio();renderer.setPixelRatio(1);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
   const video=renderer.domElement.captureStream(fps);let combined=video;
-  try{if(voice?.src||music?.src){initAudio();await audioCtx.resume();combined=new MediaStream([...video.getVideoTracks(),...audioCtx.destination.stream.getAudioTracks()]);}}catch(e){status("Audio capture unavailable: "+e.message+"; video-only render.");}
+  try{if(voice?.src||music?.src){initAudio();await audioCtx.resume();combined=new MediaStream([...video.getVideoTracks(),...audioOut.stream.getAudioTracks()]);}}catch(e){status("Audio capture unavailable: "+e.message+"; video-only render.");}
   const mime=["video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"].find(x=>MediaRecorder.isTypeSupported(x))||"";
   try{chunks=[];recorder=new MediaRecorder(combined,mime?{mimeType:mime,videoBitsPerSecond:size===1080?10000000:5000000}:undefined);}catch(e){status("Browser recorder unavailable: "+e.message);renderer.setPixelRatio(oldRatio);resize();return;}
   recorder.ondataavailable=e=>{if(e.data?.size)chunks.push(e.data);};
