@@ -138,3 +138,11 @@ The project is a static site and can be hosted on GitHub Pages. It loads Three.j
 - This is basic bone-name retargeting, not a full rest-pose-aware retarget solver. Different skeleton proportions, bone roll, twist bones and root conventions can still produce distortion; inspect the test render before production.
 - The storyboard can now describe per-character actions, emotions, facing and screen position. Procedural fallback characters receive multi-beat anticipation/action/impact/recoil/recovery animation. Camera movement supports dolly, truck, crane and orbit beats, with per-shot lens and depth-of-field settings.
 - Recommended free humanoid asset prep: AccuRIG can create a rig from a clean A/T-pose model; Mixamo provides free humanoid auto-rigging and animation clips. Both have format and skeleton constraints, and are external preparation tools rather than embedded FrameForge services.
+
+
+## Free Production Control Center (v16)
+- Added a Production tab with an eight-stage free-first workflow checklist covering rigging/retargeting, fight choreography, facial acting/lip-sync, environments, shot review, character creation handoff, simulations and sound design.
+- Added per-shot approval/revision notes. The Blender render package export is gated until every storyboard shot is marked approved; the review status and notes travel with the scene objects in project.json.
+- Added export of a structured character modeling/rigging brief from the approved character bible.
+- Added links to free/open-source tools and documented service limitations.
+- Important: this stage manager coordinates work and review. It does not magically provide professional text-to-mesh character generation, full rest-pose retargeting, physical fight solving, phoneme-level facial rigs or automatic soundtrack composition. Those require real assets, Blender-side systems and tested integrations. No paid service is required by the stage manager itself.
