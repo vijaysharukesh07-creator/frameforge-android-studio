@@ -116,11 +116,17 @@
       <h3>Character bible · review these designs</h3><div id="movieCharacters" class="movie-card-list"></div>
       <h3>Scene-by-scene storyboard</h3><div id="movieScenes" class="movie-card-list"></div>
       <button id="movieApprove" class="primary">3 · Approve plan and send scene cues</button>
-      <button id="movieExportPlan" class="ghost full-width">Save complete script + storyboard project</button>
+      <button id="movieExportPlan" class="ghost full-width">Save complete script + storyboard project (.json)</button>
+      <h3>Optional audio tracks</h3>
+      <label>Narration file (optional)<input id="movieNarrationFile" type="file" accept="audio/*"></label>
+      <label>Background music (optional)<input id="movieMusicFile" type="file" accept="audio/*"></label>
+      <label>Sound effects mix (optional)<input id="movieSfxFile" type="file" accept="audio/*"></label>
+      <button id="movieExportPackage" class="primary full-width">4 · Export Blender Render Package (.zip)</button>
+      <p class="hint">Upload this ZIP into the linked Google Colab Blender renderer. If narration is not supplied, Colab can generate spoken scene narration using a free online TTS voice.</p>
     </div>
     <label>Load a saved director project<input id="movieLoadPlan" type="file" accept=".json,application/json"></label>
     <p id="movieDirectorStatus" class="hint">Waiting for your script.</p>
-    <p class="hint">This first director connection produces the story breakdown and sequencer cues. It does not yet generate finished 3D character meshes, full animation, or a final movie by itself.</p>
+    <p class="hint">The Blender renderer builds procedural 3D characters, environments and keyframed actions from this plan. It is a foundation rig, not yet a studio-grade sculpt, motion-capture or facial-performance system.</p>
   </section>
 
   <section class="panel" id="export">
