@@ -65,6 +65,7 @@ if(host){
 
  function stop(){playing=false;if(mixer) mixer.timeScale=0;$("rigPlay").textContent="▶ Play";}
  function loadModel(gltf){
+  selectedBone=null;transform.detach();
   if(model){scene.remove(model);model.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){const ms=Array.isArray(o.material)?o.material:[o.material];ms.forEach(m=>m.dispose());}});}
   model=gltf.scene;model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
   scene.add(model);clips=gltf.animations||[];mixer=clips.length?new THREE.AnimationMixer(model):null;
