@@ -1,7 +1,7 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
 
 const $ = id => document.getElementById(id);
-const viewport = $("viewport");
+let viewport = $("characterViewport");
 let renderer, scene, camera, pod, stars, clock, playing=true, raf=0, startTime=0;
 let audioVoiceUrl=null, audioMusicUrl=null, mediaRecorder=null, recordedChunks=[];
 let characterRoot=null, characterParts={}, characterMotion="idle";
@@ -130,6 +130,7 @@ $("applyScene").onclick=applySettings;
 document.querySelectorAll(".tab").forEach(btn=>btn.onclick=()=>{
   document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===btn));
   document.querySelectorAll(".panel").forEach(x=>x.classList.toggle("active",x.id===btn.dataset.tab));
+  if(renderer){viewport=btn.dataset.tab==="character"?$("characterViewport"):$("viewport");viewport.appendChild(renderer.domElement);if(pod)pod.visible=btn.dataset.tab!=="character";if(characterRoot)characterRoot.visible=btn.dataset.tab==="character";if(btn.dataset.tab==="character"){camera.position.set(0,.45,7.2);camera.lookAt(0,-.45,0);}else{camera.position.set(0,2.4,10);camera.lookAt(0,0,0);}resize();}
 });
 $("quality").onchange=()=>{$("resLabel").textContent=$("quality").value==="preview"?"1280 × 720":"1920 × 1080";};
 
