@@ -92,20 +92,26 @@ def make_character(name,index,description="",costume=""):
         if parent:b.parent=arm_data.edit_bones[parent]
         bones[n]=b
     bpy.ops.object.mode_set(mode="OBJECT");arm.show_in_front=True;arm.display_type="WIRE";arm.select_set(False)
-    # Character-specific palette derived from role index.
-    palettes=[MAT["armor"],MAT["red"],MAT["cloth"],MAT["gold"]];bodymat=palettes[index%len(palettes)]
+    # Derive a repeatable visual identity from the character bible text.
+    identity=(description+" "+costume).lower()
+    color_words={"red":(.42,.025,.035),"crimson":(.38,.018,.03),"green":(.025,.22,.09),"emerald":(.015,.28,.13),"blue":(.025,.09,.38),"navy":(.018,.035,.14),"gold":(.62,.36,.07),"yellow":(.62,.48,.035),"silver":(.34,.39,.45),"white":(.72,.75,.78),"black":(.018,.023,.035),"purple":(.22,.045,.32),"orange":(.62,.16,.025)}
+    chosen=next((v for k,v in color_words.items() if k in identity),[(.055,.075,.11),(.42,.025,.035),(.09,.12,.2),(.65,.38,.09)][index%4])
+    metallic=.72 if any(w in identity for w in ("armor","armour","metal","steel","iron")) else .18
+    bodymat=mat(name+"_signature_costume",chosen,metallic,.3 if metallic>.5 else .58)
+    skinmat=mat(name+"_skin",(0.22,.11,.075) if "dark-skinned" in identity else (0.64,.38,.25) if "pale" not in identity else (.78,.58,.46))
+    body_scale=1.12 if any(w in identity for w in ("massive","towering","giant","hulking")) else .92 if any(w in identity for w in ("slender","thin","lean")) else 1.0
     parts=[
       ("Torso",(0,0,1.18),(.52,.3,.68),bodymat,"spine"),
       ("Pelvis",(0,0,.76),(.42,.29,.27),MAT["cloth"],"root"),
-      ("Head",(0,0,1.83),(.34,.3,.4),MAT["skin"],"head"),
+      ("Head",(0,0,1.83),(.34,.3,.4),skinmat,"head"),
       ("Shoulder L",(-.42,0,1.42),(.25,.29,.25),MAT["gold"],"arm.L"),
       ("Shoulder R",(.42,0,1.42),(.25,.29,.25),MAT["gold"],"arm.R"),
       ("Upper arm L",(-.61,0,1.18),(.19,.2,.43),bodymat,"arm.L"),
       ("Upper arm R",(.61,0,1.18),(.19,.2,.43),bodymat,"arm.R"),
       ("Forearm L",(-.84,0,.72),(.16,.18,.42),bodymat,"forearm.L"),
       ("Forearm R",(.84,0,.72),(.16,.18,.42),bodymat,"forearm.R"),
-      ("Hand L",(-.91,-.01,.46),(.19,.18,.18),MAT["skin"],"forearm.L"),
-      ("Hand R",(.91,-.01,.46),(.19,.18,.18),MAT["skin"],"forearm.R"),
+      ("Hand L",(-.91,-.01,.46),(.19,.18,.18),skinmat,"forearm.L"),
+      ("Hand R",(.91,-.01,.46),(.19,.18,.18),skinmat,"forearm.R"),
       ("Thigh L",(-.22,0,.58),(.25,.28,.52),MAT["cloth"],"leg.L"),
       ("Thigh R",(.22,0,.58),(.25,.28,.52),MAT["cloth"],"leg.R"),
       ("Boot L",(-.24,-.05,.14),(.27,.42,.2),MAT["gold"],"shin.L"),
@@ -116,13 +122,21 @@ def make_character(name,index,description="",costume=""):
         obj.parent=arm;obj.parent_type="BONE";obj.parent_bone=bone_name
         obj.matrix_world=world_matrix
     for part,loc,scale,ma,bone in parts:
-        o=sphere(name+"_"+part,loc,scale,ma);attach_to_bone(o,bone)
+        o=sphere(name+"_"+part,loc,tuple(v*body_scale for v in scale),ma);attach_to_bone(o,bone)
     # Face detail, attached to head.
     for side in [-1,1]:
         eye=sphere(name+"_Eye",(.12*side,-.27,1.91),(.065,.035,.07),MAT["white"]);attach_to_bone(eye,"head")
         pupil=sphere(name+"_Pupil",(.12*side,-.305,1.91),(.027,.018,.035),MAT["black"]);attach_to_bone(pupil,"head")
     # Chest emblem and brow/helmet accent
     emblem=cube(name+"_Chest_Emblem",(0,-.31,1.35),(.18,.045,.2),MAT["gold"],.025);attach_to_bone(emblem,"spine")
+    if any(w in identity for w in ("helmet","crown","hood","headpiece")):
+        headgear=sphere(name+"_Headgear",(0,.015,2.08),(.38,.32,.19),bodymat);attach_to_bone(headgear,"head")
+    if "cape" in identity:
+        cape=cube(name+"_Cape",(0,.23,1.18),(.62,.08,.95),bodymat,.035);attach_to_bone(cape,"spine")
+    if any(w in identity for w in ("mask","masked","visor")):
+        mask=cube(name+"_Face_Mask",(0,-.285,1.82),(.42,.08,.2),bodymat,.025);attach_to_bone(mask,"head")
+    if any(w in identity for w in ("beard","bearded")):
+        beard=sphere(name+"_Beard",(0,-.27,1.64),(.22,.13,.22),bodymat);attach_to_bone(beard,"head")
     return arm
 
 actors=[]
