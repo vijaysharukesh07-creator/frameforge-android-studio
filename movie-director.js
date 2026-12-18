@@ -73,9 +73,29 @@ ${correction||"None. Create the first complete plan."}`;
   const payload={format:"frameforge-movie-director-v1",script:state.script,plan:state.plan,approvedAt:new Date().toISOString()};
   const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="frameforge-movie-plan.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),20000);
  }
+
+ async function exportRenderPackage(){
+  if(!state.plan){status("Generate or load a storyboard first.");return;}
+  const button=$("movieExportPackage");button.disabled=true;status("Packaging the Blender project and optional audio tracks…");
+  try{
+   const JSZip=(await import("https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm")).default;
+   const zip=new JSZip();
+   const payload={format:"frameforge-blender-render-v1",script:state.script,plan:state.plan,approvedAt:new Date().toISOString()};
+   zip.file("project.json",JSON.stringify(payload,null,2));
+   for(const [id,name] of [["movieNarrationFile","narration"],["movieMusicFile","music"],["movieSfxFile","sfx"]]){
+    const file=$(id).files?.[0];if(file)zip.file(name+file.name.slice(file.name.lastIndexOf(".")),file);
+   }
+   zip.file("README.txt","FrameForge Blender Render Package. Upload this ZIP to the FrameForge Colab Blender renderer. No AI-generated video clips are used; Blender builds and renders code-generated 3D scenes.\n");
+   const blob=await zip.generateAsync({type:"blob",compression:"DEFLATE"});
+   const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="frameforge-blender-render-package.zip";a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
+   status("Render package exported. Open the Colab notebook and upload this ZIP.");
+  }catch(e){status("Package export failed: "+e.message);}
+  finally{button.disabled=false;}
+ }
  $("movieAnalyze").addEventListener("click",direct);
  $("movieCorrect").addEventListener("click",()=>{if(!state.plan){status("Create a first plan before requesting corrections.");return;}direct();});
  $("movieApprove").addEventListener("click",approve);
  $("movieExportPlan").addEventListener("click",exportPlan);
+ $("movieExportPackage").addEventListener("click",exportRenderPackage);
  $("movieLoadPlan").addEventListener("change",async e=>{const f=e.target.files?.[0];if(!f)return;try{const d=JSON.parse(await f.text());state.script=d.script||"";$("movieScript").value=state.script;renderPlan(d.plan||d);status("Saved storyboard loaded. You can correct or approve it.");}catch(err){status("Could not load plan: "+err.message);}});
 })();
