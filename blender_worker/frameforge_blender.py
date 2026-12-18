@@ -139,9 +139,68 @@ def make_character(name,index,description="",costume=""):
         beard=sphere(name+"_Beard",(0,-.27,1.64),(.22,.13,.22),bodymat);attach_to_bone(beard,"head")
     return arm
 
+
+# Approved rigged GLB assets take priority over the procedural fallback.
+def import_character_glb(name, relative_path):
+    asset_path=os.path.join(os.path.dirname(os.path.abspath(PROJECT)),relative_path)
+    if not os.path.isfile(asset_path):
+        print("FRAMEFORGE_ASSET_MISSING",name,asset_path);return None
+    before=set(bpy.data.objects);bpy.ops.import_scene.gltf(filepath=asset_path)
+    imported=[o for o in bpy.data.objects if o not in before]
+    rigs=[o for o in imported if o.type=="ARMATURE"]
+    if not rigs: raise RuntimeError("Character asset '"+name+"' has no armature: "+asset_path)
+    rig=rigs[0];rig.name=name+"_Production_Rig";rig["frameforge_character"]=name
+    meshes=[o for o in imported if o.type=="MESH"]
+    for mesh in meshes: mesh["frameforge_character"]=name
+    print("FRAMEFORGE_CHARACTER_ASSET",name,"rig",rig.name,"meshes",len(meshes))
+    return rig
+
+def apply_library_action(arm, clip_name, frame_start, frame_end):
+    if not clip_name or not arm or arm.type!="ARMATURE": return False
+    wanted=clip_name.lower().strip()
+    action=next((a for a in bpy.data.actions if wanted in a.name.lower()),None)
+    if not action: print("FRAMEFORGE_ACTION_NOT_FOUND",clip_name);return False
+    ad=arm.animation_data_create();track=ad.nla_tracks.new();track.name="FrameForge_"+clip_name[:40]
+    strip=track.strips.new(action.name,int(frame_start),action)
+    try:
+        strip.action_frame_start=float(action.frame_range[0]);strip.action_frame_end=float(action.frame_range[1])
+        strip.frame_end=max(frame_start+1,frame_end)
+        span=max(1.0,strip.action_frame_end-strip.action_frame_start)
+        strip.repeat=max(1.0,(frame_end-frame_start)/span)
+        strip.blend_type="REPLACE";strip.extrapolation="NOTHING";return True
+    except Exception as exc: print("FRAMEFORGE_NLA_WARNING",str(exc));return False
+
+def apply_facial_performance(arm, emotion, frame_start, frame_end):
+    if not arm or arm.type!="ARMATURE": return
+    mood=(emotion or "").lower()
+    aliases={"smile":("smile","happy","grin"),"anger":("anger","angry","brow_down","frown"),
+      "fear":("fear","scared","wide_eye"),"sad":("sad","frown","brow_inner_up"),
+      "surprise":("surprise","wide_eye","jaw_open"),"blink":("blink","eye_close")}
+    wanted=[]
+    for mood_key,names in aliases.items():
+        if mood_key in mood or any(n in mood for n in names): wanted.extend(names)
+    meshes=[o for o in bpy.data.objects if o.type=="MESH" and any(mod.type=="ARMATURE" and mod.object==arm for mod in o.modifiers)]
+    for obj in meshes:
+        keys=obj.data.shape_keys
+        if not keys: continue
+        for block in keys.key_blocks:
+            if block.name=="Basis": continue
+            keyname=block.name.lower().replace(" ","_");active=any(alias in keyname for alias in wanted)
+            block.value=0.0;block.keyframe_insert(data_path="value",frame=frame_start)
+            if active:
+                block.value=0.7 if "blink" not in keyname else 0.85
+                block.keyframe_insert(data_path="value",frame=frame_start+max(2,int((frame_end-frame_start)*.18)))
+                block.keyframe_insert(data_path="value",frame=frame_start+max(3,int((frame_end-frame_start)*.55)))
+            block.value=0.0;block.keyframe_insert(data_path="value",frame=frame_end)
+
+
 actors=[]
+character_assets=DOC.get("assets",{}).get("characters",{})
 for i,ch in enumerate(CHARS[:6]):
-    actors.append((ch.get("name","Character "+str(i+1)),make_character(ch.get("name","Character "+str(i+1)),i,ch.get("description",""),ch.get("costume",""))))
+    cname=ch.get("name","Character "+str(i+1));asset=character_assets.get(cname)
+    rig=import_character_glb(cname,asset) if asset else None
+    if rig is None: rig=make_character(cname,i,ch.get("description",""),ch.get("costume",""))
+    actors.append((cname,rig))
 if not actors:
     actors=[("Lead",make_character("Lead",0))]
 
@@ -237,7 +296,11 @@ for i,s in enumerate(SCENES):
         arm.keyframe_insert(data_path="location",frame=start)
         arm.location=(-1.05+j*2.1,0,0)
         arm.keyframe_insert(data_path="location",frame=end)
-        action_pose(arm,s.get("visualAction",s.get("summary","")),start)
+        clip=s.get("animationClip","")
+        used_clip=apply_library_action(arm,clip,start,end) if clip else False
+        if not used_clip and not arm.get("frameforge_character"):
+            action_pose(arm,s.get("visualAction",s.get("summary","")),start)
+        apply_facial_performance(arm,s.get("emotion",s.get("facialActing","")),start,end)
     CAM.location=(float(s.get("cameraX",7)), -12, 4.5)
     if i%3==1:CAM.location=(4,-10,3.2)
     if i%3==2:CAM.location=(9,-9,5.5)
