@@ -182,7 +182,7 @@ def import_animation_fbx(name, relative_path, target_arm):
         copied=action.copy();copied.name=name+"_Retarget_"+clip_label+"_"+action.name
         mapped_bones=set()
         for fc in copied.fcurves:
-            match=re.search(r'pose\.bones\["([^"]+)"\\]',fc.data_path)
+            match=re.search(r'pose\.bones\["([^"]+)"\]',fc.data_path)
             if not match: continue
             source_name=match.group(1);target_name=target_by_norm.get(normalize_bone_name(source_name))
             if target_name:
