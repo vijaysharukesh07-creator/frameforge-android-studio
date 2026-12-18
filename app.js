@@ -5,6 +5,7 @@ let viewport = $("characterViewport");
 let renderer, scene, camera, pod, stars, clock, playing=true, raf=0, startTime=0;
 let audioVoiceUrl=null, audioMusicUrl=null, mediaRecorder=null, recordedChunks=[];
 let characterRoot=null, characterParts={}, characterMotion="idle";
+let characterView=false, orbitTheta=0, orbitPhi=1.48, orbitRadius=7.2, dragPoint=null;
 let approvedCharacters=JSON.parse(localStorage.getItem("frameforge.characters")||"[]");
 const lowMemory = true; // conservative default for Galaxy M35 / 4 GB RAM
 const state = {title:"Escape from the Void",motion:"cinematic",atmosphere:"space",cameraMove:"push",quality:"preview"};
@@ -76,6 +77,10 @@ function init3D(){
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure=1.15;
     viewport.prepend(renderer.domElement);
+    renderer.domElement.addEventListener("pointerdown",e=>{dragPoint={x:e.clientX,y:e.clientY};renderer.domElement.setPointerCapture(e.pointerId);});
+    renderer.domElement.addEventListener("pointermove",e=>{if(!dragPoint||!characterView)return;orbitTheta-=(e.clientX-dragPoint.x)*.009;orbitPhi=Math.max(.35,Math.min(2.65,orbitPhi+(e.clientY-dragPoint.y)*.008));dragPoint={x:e.clientX,y:e.clientY};});
+    renderer.domElement.addEventListener("pointerup",()=>{dragPoint=null;});
+    renderer.domElement.addEventListener("wheel",e=>{if(characterView)orbitRadius=Math.max(4.8,Math.min(10,orbitRadius+e.deltaY*.008));},{passive:true});
     $("loading").remove();
 
     scene.add(new THREE.HemisphereLight(0x9bbcff,0x101322,1.3));
@@ -115,6 +120,7 @@ function resize(){
 function animate(){
   raf=requestAnimationFrame(animate);
   const t=clock?clock.getElapsedTime():0;
+  if(characterView){camera.position.set(orbitRadius*Math.sin(orbitPhi)*Math.sin(orbitTheta),.25+orbitRadius*Math.cos(orbitPhi),orbitRadius*Math.sin(orbitPhi)*Math.cos(orbitTheta));camera.lookAt(0,-.12,0);if(playing)animateCharacter(t);}
   if(playing&&pod){
     if(state.motion==="cinematic"){pod.position.y=.2+Math.sin(t*.55)*.22;pod.rotation.z=Math.sin(t*.3)*.035;pod.rotation.y=Math.sin(t*.18)*.1;}
     if(state.motion==="orbit"){pod.position.x=Math.sin(t*.45)*1.3;pod.position.y=.2+Math.cos(t*.45)*.5;pod.rotation.y=t*.35;}
@@ -124,7 +130,6 @@ function animate(){
     if(state.cameraMove==="orbit"){camera.position.x=Math.sin(t*.12)*2.1;camera.lookAt(0,0,0);}
     else camera.lookAt(0,0,0);
     if(stars)stars.rotation.y=t*.003;
-    animateCharacter(t);
   }
   renderer.render(scene,camera);
 }
@@ -141,7 +146,7 @@ $("applyScene").onclick=applySettings;
 document.querySelectorAll(".tab").forEach(btn=>btn.onclick=()=>{
   document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===btn));
   document.querySelectorAll(".panel").forEach(x=>x.classList.toggle("active",x.id===btn.dataset.tab));
-  if(renderer){viewport=btn.dataset.tab==="character"?$("characterViewport"):$("viewport");viewport.appendChild(renderer.domElement);if(pod)pod.visible=btn.dataset.tab!=="character";if(characterRoot)characterRoot.visible=btn.dataset.tab==="character";if(btn.dataset.tab==="character"){camera.position.set(0,.45,7.2);camera.lookAt(0,-.45,0);}else{camera.position.set(0,2.4,10);camera.lookAt(0,0,0);}resize();}
+  if(renderer){viewport=btn.dataset.tab==="character"?$("characterViewport"):$("viewport");viewport.appendChild(renderer.domElement);if(pod)pod.visible=btn.dataset.tab!=="character";if(characterRoot)characterRoot.visible=btn.dataset.tab==="character";characterView=btn.dataset.tab==="character";if(characterView){orbitTheta=0;orbitPhi=1.48;orbitRadius=7.2;}else{camera.position.set(0,2.4,10);camera.lookAt(0,0,0);}resize();}
 });
 $("quality").onchange=()=>{$("resLabel").textContent=$("quality").value==="preview"?"1280 × 720":"1920 × 1080";};
 
@@ -223,6 +228,7 @@ $("loadProject").onchange=async e=>{
 };
 init3D();
 if(pod)pod.visible=false;
+characterView=true;
 buildCharacter();renderApproved();
 $("buildCharacter").onclick=buildCharacter;
 ["characterStyle","characterBuild","characterHair"].forEach(id=>$(id).onchange=buildCharacter);
