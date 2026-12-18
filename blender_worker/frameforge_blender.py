@@ -145,21 +145,26 @@ def import_character_glb(name, relative_path):
     asset_path=os.path.join(os.path.dirname(os.path.abspath(PROJECT)),relative_path)
     if not os.path.isfile(asset_path):
         print("FRAMEFORGE_ASSET_MISSING",name,asset_path);return None
-    before=set(bpy.data.objects);bpy.ops.import_scene.gltf(filepath=asset_path)
+    before=set(bpy.data.objects);actions_before=set(bpy.data.actions);bpy.ops.import_scene.gltf(filepath=asset_path)
     imported=[o for o in bpy.data.objects if o not in before]
     rigs=[o for o in imported if o.type=="ARMATURE"]
     if not rigs: raise RuntimeError("Character asset '"+name+"' has no armature: "+asset_path)
     rig=rigs[0];rig.name=name+"_Production_Rig";rig["frameforge_character"]=name
     meshes=[o for o in imported if o.type=="MESH"]
     for mesh in meshes: mesh["frameforge_character"]=name
+    imported_action_names=[a.name for a in bpy.data.actions if a.name not in actions_before]
+    rig["frameforge_action_names"]=json.dumps(imported_action_names)
     print("FRAMEFORGE_CHARACTER_ASSET",name,"rig",rig.name,"meshes",len(meshes))
-    print("FRAMEFORGE_IMPORTED_ACTIONS",[a.name for a in bpy.data.actions])
+    print("FRAMEFORGE_IMPORTED_ACTIONS",name,imported_action_names)
     return rig
 
 def apply_library_action(arm, clip_name, frame_start, frame_end, action_text=""):
     if not arm or arm.type!="ARMATURE": return False
     wanted=(clip_name or "").lower().strip()
-    action=next((a for a in bpy.data.actions if wanted and wanted in a.name.lower()),None)
+    try: allowed=set(json.loads(arm.get("frameforge_action_names","[]")))
+    except Exception: allowed=set()
+    available=[a for a in bpy.data.actions if not allowed or a.name in allowed]
+    action=next((a for a in available if wanted and wanted in a.name.lower()),None)
     if action is None and action_text:
         text=action_text.lower()
         groups=[("walk",("walk","walking","locomotion")),("run",("run","running","sprint")),
@@ -167,7 +172,7 @@ def apply_library_action(arm, clip_name, frame_start, frame_end, action_text="")
           ("idle",("idle","stand","breathing")),("look",("look","turn","inspect"))]
         terms=[term for label,words in groups if any(word in text for word in words) for term in words]
         ranked=[]
-        for candidate in bpy.data.actions:
+        for candidate in available:
             name=candidate.name.lower()
             score=sum(1 for term in terms if term in name)
             if score: ranked.append((score,candidate))
@@ -317,11 +322,12 @@ for i,s in enumerate(SCENES):
             action_pose(arm,s.get("visualAction",s.get("summary","")),start)
         apply_facial_performance(arm,s.get("emotion",s.get("facialActing","")),start,end)
     CAM.data.lens=max(18.0,min(120.0,float(s.get("cameraLens",42) or 42)))
+    CAM.data.keyframe_insert(data_path="lens",frame=start)
     CAM.location=(float(s.get("cameraX",7)), -12, 4.5)
     if i%3==1:CAM.location=(4,-10,3.2)
     if i%3==2:CAM.location=(9,-9,5.5)
     point_at(CAM,(0,0,1.1));CAM.keyframe_insert(data_path="location",frame=start);CAM.keyframe_insert(data_path="rotation_euler",frame=start)
-    CAM.location.x+=(-1 if i%2 else 1)*.8;point_at(CAM,(0,0,1.1));CAM.keyframe_insert(data_path="location",frame=end);CAM.keyframe_insert(data_path="rotation_euler",frame=end)
+    CAM.location.x+=(-1 if i%2 else 1)*.8;point_at(CAM,(0,0,1.1));CAM.keyframe_insert(data_path="location",frame=end);CAM.keyframe_insert(data_path="rotation_euler",frame=end);CAM.data.keyframe_insert(data_path="lens",frame=end)
     # Per-scene light temperature and intensity
     for lo in [o for o in scene.objects if o.type=="LIGHT"]:
         lo.data.energy=1700 if kind=="ruins" else 1100 if kind=="ocean" else 1500
