@@ -22,3 +22,18 @@
 .rig-bone.selected{background:#24574f;border-color:#65cbb0;color:#e2fff6}
 #riglab h3{font-size:14px;margin:16px 0 8px}
 @media(min-width:600px){.rig-bones{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+.rig-timeline-tools{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:8px 0}
+.rig-timeline-tools button:last-child{grid-column:1/-1}
+.rig-timeline-scroll{overflow-x:auto;background:#080f1b;border:1px solid #29384e;border-radius:9px;padding:8px;margin:8px 0}
+.rig-dope{min-width:340px;display:grid;gap:6px}
+.rig-dope-row{display:grid;grid-template-columns:105px 1fr;align-items:center;gap:8px;min-height:28px;font-size:10px;color:#b9c7da}
+.rig-dope-row>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rig-dope-lane{height:24px;position:relative;background:repeating-linear-gradient(90deg,#162338 0,#162338 1px,transparent 1px,transparent 4.16%);border-bottom:1px solid #30435d}
+.rig-key-dot{position:absolute;top:4px;width:13px;height:13px;padding:0;border:0;border-radius:2px;background:#f2c35c;transform:translateX(-50%) rotate(45deg);min-height:0}
+.rig-transform-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.rig-transform-grid label{font-size:10px;margin:5px 0}
+.rig-transform-grid input{padding:8px 5px;font-size:12px;min-height:36px}
+.rig-viewport{height:clamp(280px,72vw,480px)}
+.tabs{grid-template-columns:repeat(6,minmax(0,1fr))}
+@media(max-width:390px){.tabs button{font-size:9px}.rig-transform-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
