@@ -193,8 +193,16 @@ for s in SCENES:
     s["duration"]=max(2,float(s.get("duration",20) or 20));s["start"]=max(0,float(s.get("start",total_seconds) or 0));total_seconds=max(total_seconds,s["start"]+s["duration"])
 end_frame=max(48,int(math.ceil(total_seconds*fps)))
 scene=bpy.context.scene;scene.render.fps=fps;scene.frame_start=1;scene.frame_end=end_frame
-scene.render.engine="CYCLES";scene.cycles.samples=16
-scene.cycles.use_denoising=True
+# Prefer Eevee for Colab/free-tier render practicality; fall back to Cycles if unavailable.
+engine_ids={item.identifier for item in bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items}
+if "BLENDER_EEVEE_NEXT" in engine_ids:
+    scene.render.engine="BLENDER_EEVEE_NEXT"
+elif "BLENDER_EEVEE" in engine_ids:
+    scene.render.engine="BLENDER_EEVEE"
+else:
+    scene.render.engine="CYCLES"; scene.cycles.samples=16; scene.cycles.use_denoising=True
+if hasattr(scene,"eevee") and hasattr(scene.eevee,"taa_render_samples"):
+    scene.eevee.taa_render_samples=64
 scene.render.resolution_x=1920;scene.render.resolution_y=1080;scene.render.resolution_percentage=100
 scene.view_settings.view_transform="AgX"
 # Camera animation and scene staging
