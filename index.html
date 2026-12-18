@@ -98,14 +98,29 @@
   </section>
 
   <section class="panel" id="ai">
-    <h2>AI Director</h2>
-    <p class="hint">Connect Gemini using your own API key. Never share your key or put it in a public website. Calls from a browser expose the key to that device/browser.</p>
-    <label>Gemini API key<input id="apiKey" type="password" autocomplete="off" placeholder="Paste your API key"></label>
-    <label>Scene / narration brief<textarea id="brief" rows="5" placeholder="Describe the scene or paste a short narration excerpt…"></textarea></label>
-    <button id="directorBtn" class="primary">Generate scene direction</button>
-    <pre id="directorOutput" class="output">Your scene direction will appear here.</pre>
-    <p class="hint">AI output is advisory text in this version. It does not execute arbitrary generated code.</p>
-    <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">Get a Gemini API key ↗</a>
+    <h2>Movie Director · Script to storyboard</h2>
+    <p class="hint">Paste your complete film script. Gemini creates a structured character bible and scene-by-scene directing plan. You review and correct it before sending timings to the sequencer.</p>
+    <label>Gemini API key (session only)<input id="movieGeminiKey" type="password" autocomplete="off" placeholder="Paste Gemini API key"></label>
+    <p class="hint">The key is sent directly from this browser to Google and is not saved by FrameForge. For a public app, a secure backend proxy is required. Do not use a key you cannot afford to expose on this device.</p>
+    <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">Create / manage Gemini API key ↗</a>
+    <label>Complete movie script<textarea id="movieScript" rows="12" placeholder="Paste the full narration / screenplay here…"></textarea></label>
+    <div class="two">
+      <label>Target movie length (minutes)<input id="movieTargetMinutes" type="number" min="1" max="120" value="30"></label>
+      <label>Visual direction<select id="movieVisualStyle"><option value="cinematic stylized 3D, Blender-like lighting and materials">Cinematic stylized 3D</option><option value="realistic cinematic 3D">Realistic cinematic 3D</option><option value="stylized 2.5D graphic animation">Stylized 2.5D</option></select></label>
+    </div>
+    <button id="movieAnalyze" class="primary">1 · Analyse script and direct the film</button>
+    <label>Corrections / director notes<textarea id="movieCorrection" rows="3" placeholder="Example: Keep Doom's armour consistent. Make the throne room larger. Change scene 4's camera to a low-angle tracking shot."></textarea></label>
+    <button id="movieCorrect" class="ghost full-width">2 · Apply my corrections with Gemini</button>
+    <div id="moviePlanPanel" hidden>
+      <h3 id="moviePlanTitle">Film plan</h3><p id="moviePlanSummary" class="hint"></p>
+      <h3>Character bible · review these designs</h3><div id="movieCharacters" class="movie-card-list"></div>
+      <h3>Scene-by-scene storyboard</h3><div id="movieScenes" class="movie-card-list"></div>
+      <button id="movieApprove" class="primary">3 · Approve plan and send scene cues</button>
+      <button id="movieExportPlan" class="ghost full-width">Save complete script + storyboard project</button>
+    </div>
+    <label>Load a saved director project<input id="movieLoadPlan" type="file" accept=".json,application/json"></label>
+    <p id="movieDirectorStatus" class="hint">Waiting for your script.</p>
+    <p class="hint">This first director connection produces the story breakdown and sequencer cues. It does not yet generate finished 3D character meshes, full animation, or a final movie by itself.</p>
   </section>
 
   <section class="panel" id="export">
@@ -126,5 +141,6 @@
 <script type="module" src="production-studio.js"></script>
 <script type="module" src="cinema-pipeline.js"></script>
 <script type="module" src="sequencing-engine.js"></script>
+<script src="movie-director.js"></script>
 </body>
 </html>
