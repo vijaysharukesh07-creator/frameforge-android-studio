@@ -153,13 +153,27 @@ def import_character_glb(name, relative_path):
     meshes=[o for o in imported if o.type=="MESH"]
     for mesh in meshes: mesh["frameforge_character"]=name
     print("FRAMEFORGE_CHARACTER_ASSET",name,"rig",rig.name,"meshes",len(meshes))
+    print("FRAMEFORGE_IMPORTED_ACTIONS",[a.name for a in bpy.data.actions])
     return rig
 
-def apply_library_action(arm, clip_name, frame_start, frame_end):
-    if not clip_name or not arm or arm.type!="ARMATURE": return False
-    wanted=clip_name.lower().strip()
-    action=next((a for a in bpy.data.actions if wanted in a.name.lower()),None)
-    if not action: print("FRAMEFORGE_ACTION_NOT_FOUND",clip_name);return False
+def apply_library_action(arm, clip_name, frame_start, frame_end, action_text=""):
+    if not arm or arm.type!="ARMATURE": return False
+    wanted=(clip_name or "").lower().strip()
+    action=next((a for a in bpy.data.actions if wanted and wanted in a.name.lower()),None)
+    if action is None and action_text:
+        text=action_text.lower()
+        groups=[("walk",("walk","walking","locomotion")),("run",("run","running","sprint")),
+          ("attack",("attack","punch","strike","fight","combat")),("fall",("fall","collapse","knockdown")),
+          ("idle",("idle","stand","breathing")),("look",("look","turn","inspect"))]
+        terms=[term for label,words in groups if any(word in text for word in words) for term in words]
+        ranked=[]
+        for candidate in bpy.data.actions:
+            name=candidate.name.lower()
+            score=sum(1 for term in terms if term in name)
+            if score: ranked.append((score,candidate))
+        if ranked: action=sorted(ranked,key=lambda item:item[0],reverse=True)[0][1]
+    if not action:
+        print("FRAMEFORGE_ACTION_NOT_FOUND",clip_name or action_text[:80]);return False
     ad=arm.animation_data_create();track=ad.nla_tracks.new();track.name="FrameForge_"+clip_name[:40]
     strip=track.strips.new(action.name,int(frame_start),action)
     try:
@@ -297,10 +311,12 @@ for i,s in enumerate(SCENES):
         arm.location=(-1.05+j*2.1,0,0)
         arm.keyframe_insert(data_path="location",frame=end)
         clip=s.get("animationClip","")
-        used_clip=apply_library_action(arm,clip,start,end) if clip else False
+        action_text=s.get("visualAction",s.get("summary",""))
+        used_clip=apply_library_action(arm,clip,start,end,action_text) if arm.get("frameforge_character") else False
         if not used_clip and not arm.get("frameforge_character"):
             action_pose(arm,s.get("visualAction",s.get("summary","")),start)
         apply_facial_performance(arm,s.get("emotion",s.get("facialActing","")),start,end)
+    CAM.data.lens=max(18.0,min(120.0,float(s.get("cameraLens",42) or 42)))
     CAM.location=(float(s.get("cameraX",7)), -12, 4.5)
     if i%3==1:CAM.location=(4,-10,3.2)
     if i%3==2:CAM.location=(9,-9,5.5)
