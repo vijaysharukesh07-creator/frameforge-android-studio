@@ -32,7 +32,7 @@
   </nav>
 
   <section class="panel active" id="character">
-<h2>Character Studio</h2><p class="hint">Create and approve characters in either visual style.</p>
+<h2>Procedural Character Preview</h2><p class="hint">Prototype placeholder only. For production-quality characters, import a professionally modelled and rigged Blender GLB in Rig Lab.</p>
 <div class="character-preview"><div id="characterViewport"><div id="characterLoading">Loading character…</div></div><div class="preview-caption"><b id="characterPreviewName">Doom</b><span id="characterPreviewStyle">Stylized 3D</span></div></div>
 <label>Character name<input id="characterName" value="Doom" maxlength="48"></label>
 <label>Visual style<select id="characterStyle"><option value="stylized">Stylized 3D — animated-film look</option><option value="realistic">Realistic 3D — cinematic look</option></select></label>
@@ -65,7 +65,7 @@
 <div class="rig-timeline-tools"><button id="rigAddKey" class="primary">◆ Key selected bone</button><button id="rigDeleteKey" class="ghost">Delete frame keys</button><button id="rigExportAnim" class="ghost">Export animation JSON</button></div>
 <label>Frame <output id="rigFrameOut">1 / 240</output><input id="rigTimeline" type="range" min="1" max="240" value="1"></label>
 <div class="rig-timeline-scroll"><div id="rigDopeSheet" class="rig-dope"><div class="rig-empty">Import a character and key bones to populate the Dope Sheet.</div></div></div>
-<label>Key interpolation<select id="rigInterpolation"><option value="smooth">Bezier-like smooth</option><option value="linear">Linear</option></select></label>
+<label>Key interpolation<select id="rigInterpolation"><option value="smooth">Smoothstep</option><option value="linear">Linear</option></select></label>
 <h3>Selected bone transform</h3><div id="rigSelectedBone" class="hint">No bone selected.</div>
 <div class="rig-transform-grid"><label>Position X<input id="bonePX" type="number" step=".01"></label><label>Position Y<input id="bonePY" type="number" step=".01"></label><label>Position Z<input id="bonePZ" type="number" step=".01"></label><label>Rotation X°<input id="boneRX" type="number" step="1"></label><label>Rotation Y°<input id="boneRY" type="number" step="1"></label><label>Rotation Z°<input id="boneRZ" type="number" step="1"></label></div>
 <button id="rigApplyTransform" class="ghost full-width">Apply numeric transform</button>
