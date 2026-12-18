@@ -1,92 +1,108 @@
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
-
-const $ = id => document.getElementById(id);
-let viewport = $("characterViewport");
-let renderer, scene, camera, pod, stars, clock, playing=true, raf=0, startTime=0;
-let audioVoiceUrl=null, audioMusicUrl=null, mediaRecorder=null, recordedChunks=[];
-let characterRoot=null, characterParts={}, characterMotion="idle";
-let characterView=false, orbitTheta=0, orbitPhi=1.48, orbitRadius=7.2, dragPoint=null;
-let animMode="idle", animPlaying=false, animStart=0, animFrame=1, customKeys=JSON.parse(localStorage.getItem("frameforge.keyframes")||"[]");
-let approvedCharacters=JSON.parse(localStorage.getItem("frameforge.characters")||"[]");
-const lowMemory = true; // conservative default for Galaxy M35 / 4 GB RAM
-const state = {title:"Escape from the Void",motion:"cinematic",atmosphere:"space",cameraMove:"push",quality:"preview"};
-
-function cpart(parent,geo,mat,pos,scale){const m=new THREE.Mesh(geo,mat);m.position.set(...pos);if(scale)m.scale.set(...scale);parent.add(m);return m;}
-function cmat(color,rough=.6,metal=.1){return new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal});}
-function buildCharacter(){
- if(!scene)return;
- if(characterRoot){scene.remove(characterRoot);characterRoot.traverse(o=>{if(o.geometry)o.geometry.dispose();});}
- const stylized=$("characterStyle").value==="stylized",build=$("characterBuild").value,wide=build==="powerful"?1.18:build==="lean"?.9:1;
- const armor=cmat($("costumeColor").value,stylized?.42:.28,.78),edge=cmat($("accentColor").value,.3,.72),dark=cmat("#101722",.48,.65),steel=cmat("#8796a7",.26,.88),black=cmat("#171c25",.82,.12);
- const glow=new THREE.MeshStandardMaterial({color:0x8eeaff,emissive:0x1685b5,emissiveIntensity:1.8,metalness:.5,roughness:.2});
- characterRoot=new THREE.Group();characterRoot.position.set(0,-1.45,1.1);scene.add(characterRoot);
- const torso=new THREE.Group();torso.position.y=1.8;characterRoot.add(torso);
- const add=(p,g,m,x,y,z,sx=1,sy=1,sz=1)=>cpart(p,g,m,[x,y,z],[sx,sy,sz]);
- add(torso,new THREE.CapsuleGeometry(.43,.78,5,12),black,0,0,0,wide,.95,.72);
- add(torso,new THREE.CapsuleGeometry(.39,.72,5,12),armor,0,.04,.12,wide,.95,.72);
- add(torso,new THREE.BoxGeometry(.78,.16,.52),edge,0,.43,.08);
- add(torso,new THREE.BoxGeometry(.22,.58,.1),dark,0,.04,.43);
- add(torso,new THREE.BoxGeometry(.13,.46,.06),edge,0,.03,.49);
- add(torso,new THREE.BoxGeometry(.34,.22,.12),steel,0,-.48,.32);
- add(torso,new THREE.CylinderGeometry(.16,.19,.22,12),dark,0,.57,0);
- const head=new THREE.Group();head.position.set(0,.91,.03);torso.add(head);
- add(head,new THREE.SphereGeometry(.35,24,18),dark,0,0,0,.94,1.12,.9);
- add(head,new THREE.SphereGeometry(.325,24,18),steel,0,-.015,.075,.94,1.08,.92);
- add(head,new THREE.BoxGeometry(.5,.13,.12),armor,0,.23,.12);
- add(head,new THREE.BoxGeometry(.48,.07,.11),dark,0,.11,.355);
- add(head,new THREE.BoxGeometry(.095,.25,.1),dark,0,-.035,.39);
- for(const s of [-1,1]){add(head,new THREE.BoxGeometry(.15,.035,.035),glow,s*.125,.065,.405,1,1,.65);add(head,new THREE.BoxGeometry(.12,.24,.09),armor,s*.245,-.13,.28,.8,1,1);add(head,new THREE.BoxGeometry(.12,.08,.1),edge,s*.19,-.31,.28);}
- add(head,new THREE.BoxGeometry(.25,.1,.12),dark,0,-.34,.32);
- characterParts={arms:[],legs:[],torso,head};
- for(const s of [-1,1]){
-  const shoulder=new THREE.Group();shoulder.position.set(s*.48,.38,0);torso.add(shoulder);
-  add(shoulder,new THREE.SphereGeometry(.27,16,12),armor,0,0,0,1.2,.78,1.05);add(shoulder,new THREE.BoxGeometry(.34,.12,.42),edge,0,.08,.02);
-  const arm=new THREE.Group();arm.position.set(s*.57,.25,0);torso.add(arm);characterParts.arms.push({pivot:arm,side:s});
-  add(arm,new THREE.CapsuleGeometry(.13,.42,4,10),dark,0,-.25,0);add(arm,new THREE.CapsuleGeometry(.145,.4,4,10),armor,0,-.25,.04);add(arm,new THREE.CylinderGeometry(.16,.14,.13,12),edge,0,-.49,.04);add(arm,new THREE.CapsuleGeometry(.15,.22,4,10),steel,0,-.65,.06);
-  for(let k=0;k<3;k++)add(arm,new THREE.BoxGeometry(.24,.045,.2),dark,0,-.57-k*.065,.17);
-  const leg=new THREE.Group();leg.position.set(s*.22,-.55,0);characterRoot.add(leg);characterParts.legs.push({pivot:leg,side:s});
-  add(leg,new THREE.CapsuleGeometry(.17,.58,4,10),dark,0,-.35,0);add(leg,new THREE.CapsuleGeometry(.18,.56,4,10),armor,0,-.34,.035);add(leg,new THREE.BoxGeometry(.34,.12,.34),edge,0,-.12,.08);add(leg,new THREE.BoxGeometry(.32,.25,.43),dark,0,-.72,.12);add(leg,new THREE.BoxGeometry(.35,.12,.48),steel,0,-.79,.12);
+const $=id=>document.getElementById(id);
+const safeRead=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key)||JSON.stringify(fallback))}catch{return fallback}};
+const safeWrite=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value))}catch{}};
+let charRenderer=null,charScene=null,charCamera=null,charRoot=null,charClock=new THREE.Clock(),charMode="idle",charRunning=true;
+let mainRenderer=null,mainScene=null,mainCamera=null,mainActor=null,mainClock=new THREE.Clock(),mainPlaying=true;
+let orbit={theta:0,phi:1.42,radius:7.2,drag:null};
+function material(color,metalness=.35,roughness=.5){return new THREE.MeshStandardMaterial({color,metalness,roughness});}
+function addMesh(parent,geometry,mat,pos,scale){const m=new THREE.Mesh(geometry,mat);m.position.set(...pos);if(scale)m.scale.set(...scale);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
+function makeActor(scene,opts={}){
+ const root=new THREE.Group(),armor=material(opts.armor||"#53616f",.72,.34),gold=material(opts.accent||"#c49a42",.68,.3),dark=material("#111925",.35,.68),steel=material("#9ba9b8",.82,.25);
+ const torso=new THREE.Group();torso.position.y=1.55;root.add(torso);
+ addMesh(torso,new THREE.CapsuleGeometry(.39,.72,5,12),dark,[0,0,0],[1.1,1,.78]);
+ addMesh(torso,new THREE.CapsuleGeometry(.35,.68,5,12),armor,[0,.02,.08],[1.1,1,.78]);
+ addMesh(torso,new THREE.BoxGeometry(.78,.13,.48),gold,[0,.38,.06]);
+ addMesh(torso,new THREE.BoxGeometry(.17,.48,.08),dark,[0,.02,.39]);
+ const head=new THREE.Group();head.position.set(0,.83,.02);torso.add(head);
+ addMesh(head,new THREE.SphereGeometry(.32,24,18),steel,[0,0,0],[.95,1.12,.9]);
+ addMesh(head,new THREE.BoxGeometry(.62,.14,.15),armor,[0,.2,.03]);
+ addMesh(head,new THREE.BoxGeometry(.7,.1,.17),gold,[0,.31,-.01]);
+ for(const x of [-1,1]){addMesh(head,new THREE.BoxGeometry(.14,.045,.04),gold,[x*.12,.04,.29]);addMesh(head,new THREE.BoxGeometry(.1,.23,.12),armor,[x*.3,-.1,.12]);}
+ const arms=[],legs=[];
+ for(const side of [-1,1]){
+  const shoulder=new THREE.Group();shoulder.position.set(side*.45,.28,0);torso.add(shoulder);
+  addMesh(shoulder,new THREE.SphereGeometry(.22,16,12),gold,[0,0,0],[1.15,.85,1]);
+  const arm=new THREE.Group();arm.position.set(side*.55,.18,0);torso.add(arm);
+  addMesh(arm,new THREE.CapsuleGeometry(.13,.42,4,10),armor,[0,-.24,0]);
+  addMesh(arm,new THREE.CylinderGeometry(.145,.13,.12,12),gold,[0,-.49,.02]);
+  addMesh(arm,new THREE.SphereGeometry(.14,12,10),dark,[0,-.59,.02]);arms.push({pivot:arm,side});
+  const leg=new THREE.Group();leg.position.set(side*.2,-.45,0);root.add(leg);
+  addMesh(leg,new THREE.CapsuleGeometry(.16,.55,4,10),armor,[0,-.34,0]);
+  addMesh(leg,new THREE.BoxGeometry(.33,.17,.48),dark,[0,-.68,.1]);
+  addMesh(leg,new THREE.BoxGeometry(.32,.08,.42),gold,[0,-.78,.1]);legs.push({pivot:leg,side});
  }
- add(torso,new THREE.CylinderGeometry(.36,.39,.15,12),dark,0,-.55,0,1,1,.8);add(torso,new THREE.BoxGeometry(.2,.18,.08),edge,0,-.55,.34);
- const capeShape=new THREE.Shape();capeShape.moveTo(-.36,.48);capeShape.quadraticCurveTo(-.55,-.2,-.72,-1.35);capeShape.lineTo(-.42,-1.23);capeShape.lineTo(0,-1.48);capeShape.lineTo(.42,-1.23);capeShape.lineTo(.72,-1.35);capeShape.quadraticCurveTo(.55,-.2,.36,.48);capeShape.closePath();
- const cape=new THREE.Mesh(new THREE.ShapeGeometry(capeShape,10),new THREE.MeshStandardMaterial({color:0x421d2b,roughness:.9,side:THREE.DoubleSide}));cape.position.set(0,1.05,-.32);cape.rotation.x=-.08;characterRoot.add(cape);
- add(torso,new THREE.SphereGeometry(.13,12,8),edge,0,.48,-.16);
- $("characterPreviewName").textContent=$("characterName").value||"Unnamed";$("characterPreviewStyle").textContent=stylized?"Stylized cinematic armour":"Realistic metallic armour";$("characterStatus").textContent="Armoured character rebuilt. Drag the preview to inspect the design.";
+ addMesh(torso,new THREE.BoxGeometry(.22,.22,.1),gold,[0,-.48,.3]);
+ const cape=addMesh(root,new THREE.BoxGeometry(.95,1.35,.06),material("#3a1c2a",.1,.85),[0,1.08,-.32]);cape.rotation.x=-.08;
+ root.position.y=-.65;scene.add(root);root.userData={arms,legs,torso,cape};return root;
 }
-function currentPose(t){
- const phase=t*2*Math.PI;
- let arms=[0,0],legs=[0,0],torso=0;
- if(animMode==="idle"){arms=[Math.sin(phase*.5)*.035,-Math.sin(phase*.5)*.035];torso=Math.sin(phase*.5)*.018;}
- if(animMode==="walk"){arms=[Math.sin(phase)*.48,-Math.sin(phase)*.48];legs=[-Math.sin(phase)*.48,Math.sin(phase)*.48];torso=Math.sin(phase*2)*.025;}
- if(animMode==="run"){arms=[Math.sin(phase*1.5)*.8,-Math.sin(phase*1.5)*.8];legs=[-Math.sin(phase*1.5)*.82,Math.sin(phase*1.5)*.82];torso=.08;}
- if(animMode==="punch"){const hit=Math.max(0,Math.sin(phase));arms=[-.12, -1.05*hit];torso=-.22*hit;}
- if(animMode==="custom"&&customKeys.length){
-  const frame=Math.max(1,Math.min(120,animFrame)),keys=[...customKeys].sort((x,y)=>x.frame-y.frame),before=keys.filter(k=>k.frame<=frame).pop()||keys[0],after=keys.find(k=>k.frame>=frame)||keys[keys.length-1],mix=before===after?0:(frame-before.frame)/(after.frame-before.frame||1);
-  const lerp=(x,y)=>x+(y-x)*mix;return {arms:before.arms.map((v,i)=>lerp(v,after.arms[i])),legs:before.legs.map((v,i)=>lerp(v,after.legs[i])),torso:lerp(before.torso,after.torso)};
- }
- return {arms,legs,torso};
+function initView(host,main=false){
+ if(!host)return null;
+ try{
+  const renderer=new THREE.WebGLRenderer({antialias:false,alpha:false,powerPreference:"low-power"});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1));renderer.setSize(Math.max(1,host.clientWidth),Math.max(1,host.clientHeight),false);
+  renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1;
+  host.replaceChildren(renderer.domElement);
+  const scene=new THREE.Scene();scene.background=new THREE.Color(main?"#030914":"#081323");scene.fog=new THREE.FogExp2(scene.background,.035);
+  const camera=new THREE.PerspectiveCamera(main?42:36,Math.max(1,host.clientWidth)/Math.max(1,host.clientHeight),.1,300);
+  camera.position.set(0,2.2,main?8:7);camera.lookAt(0,1,0);
+  scene.add(new THREE.HemisphereLight(0xc5d9f5,0x202638,1.7));
+  const key=new THREE.DirectionalLight(0xffdfb8,3.2);key.position.set(4,8,5);scene.add(key);
+  const rim=new THREE.DirectionalLight(0x5a91df,2);rim.position.set(-5,4,-5);scene.add(rim);
+  const floor=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshStandardMaterial({color:0x121b2a,roughness:.9}));floor.rotation.x=-Math.PI/2;floor.position.y=-.04;scene.add(floor);
+  const grid=new THREE.GridHelper(80,80,0x263d58,0x15263a);grid.position.y=-.025;scene.add(grid);
+  if(main){for(let i=0;i<180;i++){const star=new THREE.Mesh(new THREE.SphereGeometry(.018,5,4),new THREE.MeshBasicMaterial({color:0x9fc9ff}));star.position.set((Math.random()-.5)*45,Math.random()*20-2,-Math.random()*35);scene.add(star);}}
+  const actor=makeActor(scene,{armor:$("costumeColor")?.value,accent:$("accentColor")?.value});
+  const resize=()=>{const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();};
+  const ro=new ResizeObserver(resize);ro.observe(host);resize();
+  return {renderer,scene,camera,actor,resize,ro};
+ }catch(err){const loading=host.querySelector("#loading,#characterLoading");if(loading)loading.textContent="3D unavailable: "+err.message;throw err;}
 }
-function applyPoseToRig(pose){
- if(!characterParts.arms)return;
- characterParts.arms.forEach(({pivot},i)=>pivot.rotation.x=pose.arms[i]||0);
- characterParts.legs.forEach(({pivot},i)=>pivot.rotation.x=pose.legs[i]||0);
- characterParts.torso.rotation.y=pose.torso||0;
+function applyActorMotion(actor,mode,t){
+ if(!actor?.userData)return;const {arms,legs,torso,cape}=actor.userData,p=t*Math.PI*2;
+ let swing=mode==="run"?.85:mode==="walk"?.48:mode==="punch"?.9:mode==="guard"?.18:.035;
+ arms.forEach((a,i)=>{a.pivot.rotation.x=mode==="guard"?-1.1:mode==="punch"&&i===1?-Math.max(0,Math.sin(p))*1.25:Math.sin(p)*(i===0?swing:-swing);});
+ legs.forEach((a,i)=>{a.pivot.rotation.x=(mode==="walk"||mode==="run")?Math.sin(p)*(i===0?-.5:.5):0;});
+ torso.rotation.y=mode==="punch"?-.18*Math.max(0,Math.sin(p)):Math.sin(p*.5)*.015;
+ cape.rotation.x=-.08+Math.sin(p)*.035;
 }
-function animateCharacter(t){applyPoseToRig(currentPose(t));}
-function capturePose(){return {frame:animFrame,arms:characterParts.arms.map(x=>x.pivot.rotation.x),legs:characterParts.legs.map(x=>x.pivot.rotation.x),torso:characterParts.torso.rotation.y};}
-function renderKeyframes(){
- const box=$("keyframeList");if(!box)return;box.innerHTML="";
- if(!customKeys.length){box.textContent="No custom keyframes yet.";return;}
- customKeys.sort((a,b)=>a.frame-b.frame).forEach(k=>{const tag=document.createElement("button");tag.className="keyframe-chip";tag.textContent="◆ F"+k.frame;tag.onclick=()=>{$("timelineFrame").value=k.frame;animFrame=k.frame;updateTimeline();animMode="custom";applyPoseToRig(k);};box.append(tag);});
+function rebuildCharacter(){
+ if(!charScene)return;
+ if(charRoot){charScene.remove(charRoot);charRoot.traverse(o=>{o.geometry?.dispose();if(o.material&&!Array.isArray(o.material))o.material.dispose();});}
+ charRoot=makeActor(charScene,{armor:$("costumeColor").value,accent:$("accentColor").value});
+ $("characterPreviewName").textContent=$("characterName").value.trim()||"Unnamed";
+ $("characterPreviewStyle").textContent=$("characterStyle").value==="realistic"?"Cinematic metallic 3D":"Stylized 3D";
+ $("characterStatus").textContent="Preview rebuilt. Orbit the model and adjust the design.";
 }
-function updateTimeline(){if($("frameLabel"))$("frameLabel").textContent=animFrame+" / 120";}
-function initAnimationDesk(){
- $("animAction").onchange=()=>{animMode=$("animAction").value;animPlaying=false;};
- $("playAnimation").onclick=()=>{animMode=$("animAction").value;animPlaying=true;animStart=clock.getElapsedTime()-(animFrame-1)/24;playing=true;$("playAnimation").textContent="Ⅱ Playing";};
- $("stopAnimation").onclick=()=>{animPlaying=false;playing=false;$("playAnimation").textContent="▶ Play animation";};
- $("timelineFrame").oninput=e=>{animFrame=Number(e.target.value);animMode="custom";$("animAction").value="custom";updateTimeline();applyPoseToRig(currentPose(animFrame/24));};
- $("addKeyframe").onclick=()=>{const pose=capturePose();customKeys=customKeys.filter(k=>k.frame!==animFrame);customKeys.push(pose);localStorage.setItem("frameforge.keyframes",JSON.stringify(customKeys));animMode="custom";$("animAction").value="custom";renderKeyframes();};
- $("clearKeyframes").onclick=()=>{customKeys=[];localStorage.removeItem("frameforge.keyframes");renderKeyframes();};
- $("applyPose").onclick=()=>{const p=$("posePreset").value;let arms=[0,0],legs=[0,0],torso=0;if(p==="armsUp")arms=[-2.4,-2.4];if(p==="guard")arms=[-1.25,-1.25];if(p==="point")arms=[0,-1.5];applyPoseToRig({arms,legs,torso});};
- renderKeyframes();updateTimeline();
+function loop(){
+ requestAnimationFrame(loop);
+ const t=charClock.getElapsedTime();
+ if(charRenderer&&charScene&&charCamera){if(charRunning)applyActorMotion(charRoot,charMode,t);charRenderer.render(charScene,charCamera);}
+ if(mainRenderer&&mainScene&&mainCamera){if(mainPlaying)mainActor.rotation.y=Math.sin(t*.16)*.08;mainRenderer.render(mainScene,mainCamera);}
 }
+function status(id,msg){const n=$(id);if(n)n.textContent=msg;}
+function wire(){
+ $("buildCharacter")?.addEventListener("click",rebuildCharacter);
+ ["characterName","characterStyle","characterBuild","characterHair","costumeColor","accentColor"].forEach(id=>$(id)?.addEventListener("change",rebuildCharacter));
+ $("approveCharacter")?.addEventListener("click",()=>{const item={name:$("characterName").value.trim()||"Unnamed",style:$("characterStyle").value,build:$("characterBuild").value,hair:$("characterHair").value,costume:$("costumeColor").value,accent:$("accentColor").value,notes:$("characterNotes").value};const list=safeRead("frameforge.characters",[]).filter(x=>x.name!==item.name);list.push(item);safeWrite("frameforge.characters",list);status("characterStatus",item.name+" design approved and saved.");status("approvedCharacters",list.map(x=>x.name).join(" · "));});
+ $("characterIdle")?.addEventListener("click",()=>{charMode="idle";charRunning=true;status("characterStatus","Idle animation preview.");});
+ $("characterWalk")?.addEventListener("click",()=>{charMode="walk";charRunning=true;status("characterStatus","Walk cycle preview.");});
+ $("animAction")?.addEventListener("change",e=>charMode=e.target.value);
+ $("playAnimation")?.addEventListener("click",()=>{charMode=$("animAction").value;charRunning=true;status("characterStatus","Playing "+$("animAction").selectedOptions[0].text+".");});
+ $("stopAnimation")?.addEventListener("click",()=>{charRunning=false;status("characterStatus","Animation paused.");});
+ $("applyPose")?.addEventListener("click",()=>{const p=$("posePreset").value;charMode=p==="guard"?"guard":p==="armsUp"?"run":p==="point"?"punch":"idle";charRunning=true;status("characterStatus","Pose applied: "+p+".");});
+ $("timelineFrame")?.addEventListener("input",e=>status("frameLabel",e.target.value+" / 120"));
+ $("addKeyframe")?.addEventListener("click",()=>{const f=Number($("timelineFrame").value),keys=safeRead("frameforge.keyframes",[]).filter(k=>k.frame!==f);keys.push({frame:f,mode:charMode});safeWrite("frameforge.keyframes",keys);status("keyframeList",keys.length+" saved keyframe(s).");});
+ $("clearKeyframes")?.addEventListener("click",()=>{safeWrite("frameforge.keyframes",[]);status("keyframeList","No custom keyframes yet.");});
+ $("applyScene")?.addEventListener("click",()=>{const kind=$("atmosphere").value;mainScene.background.set(kind==="night"?"#030713":kind==="mist"?"#34404d":"#030914");mainScene.fog=new THREE.FogExp2(mainScene.background,.035);status("renderStatus","Scene applied · "+kind);});
+ $("playBtn")?.addEventListener("click",()=>{mainPlaying=!mainPlaying;status("renderStatus",mainPlaying?"PLAYING":"PAUSED");});
+ $("resetBtn")?.addEventListener("click",()=>{if(mainCamera){mainCamera.position.set(0,2.2,8);mainCamera.lookAt(0,1,0);}status("renderStatus","Camera reset.");});
+ $("quality")?.addEventListener("change",e=>status("renderStatus",e.target.value==="final"?"1080p final selected":"720p preview selected"));
+ const cv=$("characterViewport");cv?.addEventListener("pointerdown",e=>{orbit.drag={x:e.clientX,y:e.clientY};cv.setPointerCapture?.(e.pointerId);});cv?.addEventListener("pointermove",e=>{if(!orbit.drag||!charCamera)return;orbit.theta+=(e.clientX-orbit.drag.x)*.01;orbit.phi=Math.max(.25,Math.min(2.7,orbit.phi+(e.clientY-orbit.drag.y)*.01));orbit.drag={x:e.clientX,y:e.clientY};const target=new THREE.Vector3(0,1,0);charCamera.position.set(Math.sin(orbit.theta)*orbit.radius*Math.sin(orbit.phi),Math.cos(orbit.phi)*orbit.radius,Math.cos(orbit.theta)*orbit.radius*Math.sin(orbit.phi));charCamera.lookAt(target);});["pointerup","pointercancel","pointerleave"].forEach(ev=>cv?.addEventListener(ev,()=>orbit.drag=null));
+}
+try{
+ const a=initView($("characterViewport"),false);charRenderer=a.renderer;charScene=a.scene;charCamera=a.camera;charRoot=a.actor;
+ const b=initView($("viewport"),true);mainRenderer=b.renderer;mainScene=b.scene;mainCamera=b.camera;mainActor=b.actor;
+ $("characterLoading")?.remove();$("loading")?.remove();
+ wire();window.FrameForgeAppReady=true;status("renderStatus","READY · 3D preview running");loop();
+}catch(err){console.error("FrameForge startup failed",err);status("renderStatus","3D STARTUP ERROR · "+err.message);status("characterStatus","3D preview could not start. Navigation and basic fallback controls remain available.");}
