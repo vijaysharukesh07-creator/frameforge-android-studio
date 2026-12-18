@@ -109,6 +109,7 @@
     <h2>Movie Director · Script to storyboard</h2>
     <p class="hint">Paste your complete film script. Gemini creates a structured character bible and scene-by-scene directing plan. You review and correct it before sending timings to the sequencer.</p>
     <label>Gemini API key (session only)<input id="movieGeminiKey" type="password" autocomplete="off" placeholder="Paste Gemini API key"></label>
+    <div class="api-key-tools"><button id="testGeminiConnection" type="button" class="ghost">Test connection</button><span id="geminiConnectionStatus" class="api-status" role="status" aria-live="polite">Not tested</span></div>
     <p class="hint">The key is sent directly from this browser to Google and is not saved by FrameForge. For a public app, a secure backend proxy is required. Do not use a key you cannot afford to expose on this device.</p>
     <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">Create / manage Gemini API key ↗</a>
     <label>Complete movie script<textarea id="movieScript" rows="20" maxlength="1000000" spellcheck="false" placeholder="Paste the full narration / screenplay here… (maximum 1,000,000 characters)"></textarea></label>
@@ -183,7 +184,7 @@
 <script type="module" src="production-studio.js?v=18"></script>
 <script type="module" src="cinema-pipeline.js?v=18"></script>
 <script type="module" src="sequencing-engine.js?v=18"></script>
-<script src="movie-director.js?v=19"></script>
+<script src="movie-director.js?v=20"></script>
 <script src="production-stages.js?v=18"></script>
 </body>
 </html>
