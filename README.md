@@ -74,3 +74,11 @@ The project is a static site and can be hosted on GitHub Pages. It loads Three.j
 - GLB export uses a cloned skinned hierarchy and writes position, quaternion and scale tracks from FrameForge keys. Validate exported files in Blender before relying on them.
 - The graph panel currently stores handle metadata but does **not yet drive Bézier-evaluated playback**. Facial sliders only work when the imported GLB already contains morph targets; automatic phoneme alignment/lip-sync is not included. Weight painting is vertex-index based, not a viewport brush. Shot bookmarks are not yet a continuous multi-shot edit timeline. IK/FK selector is a workflow mode switch, not a full auto-rig/constraint authoring system.
 - Audio controls provide preview level adjustment only. They do not yet mux narration and music into the final video. The browser render remains a short WebM viewport capture; a full cinematic renderer, shot compositor and final audio/video export pipeline are still outstanding.
+
+
+## Connected cinematic scene and render pipeline
+- `cinema-pipeline.js` creates a separate Three.js film scene in the main viewport with environment lighting, fog, floor and a star field.
+- Connects a cloned imported skinned GLB character from Rig Lab. It applies the same keyed bone tracks through the Rig Lab frame evaluator, so the cinematic character follows the authored animation.
+- Reads camera shot bookmarks from the multi-shot list. Each shot applies its stored camera transform and timeline start; shot durations determine sequence playback and render length.
+- Preview and capture render the cinematic scene rather than the Rig Lab editor. WebM capture combines the viewport canvas stream with Web Audio narration/music output when supported, with music ducking based on narration playback.
+- Browser capture runs in real time. It is not an offline frame renderer; 1080p, long durations and mobile thermal/memory constraints may interrupt capture. MP4 encoding, offline rendering, cloud GPU scheduling, advanced environment assets, compositing and frame-accurate narration cue alignment remain future work.
