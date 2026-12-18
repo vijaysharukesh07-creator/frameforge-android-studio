@@ -8,6 +8,7 @@
  const SCRIPT_MAX=1000000;
  function updateScriptCount(){const field=$("movieScript"),counter=$("movieScriptCount");if(!field)return;if(field.value.length>SCRIPT_MAX)field.value=field.value.slice(0,SCRIPT_MAX);if(counter)counter.textContent=field.value.length.toLocaleString()+" / 1,000,000 characters";}
  const scriptField=$("movieScript");if(scriptField){scriptField.maxLength=SCRIPT_MAX;scriptField.addEventListener("input",updateScriptCount);updateScriptCount();}
+ const scriptFile=$("movieScriptFile");if(scriptFile){scriptFile.addEventListener("change",async()=>{const file=scriptFile.files?.[0];if(!file)return;try{const content=await file.text();if(content.length>SCRIPT_MAX){status("Text file has "+content.length.toLocaleString()+" characters. Maximum allowed is 1,000,000.");scriptFile.value="";return;}scriptField.value=content;updateScriptCount();status("Script loaded from "+file.name+" · "+content.length.toLocaleString()+" characters.");}catch(err){status("Could not read script file: "+err.message);}});}
  const cleanJson=s=>{let t=String(s||"").trim().replace(/^\x60\x60\x60(?:json)?/i,"").replace(/\x60\x60\x60$/,"").trim();const a=t.indexOf("{"),b=t.lastIndexOf("}");if(a>=0&&b>a)t=t.slice(a,b+1);return JSON.parse(t);};
  const esc=s=>String(s??"");
  function renderPlan(plan){
