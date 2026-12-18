@@ -17,7 +17,9 @@
    const card=document.createElement("article");card.className="movie-card";const h=document.createElement("b");h.textContent=c.name||"Character";
    const p=document.createElement("p");p.textContent=[c.description,c.costume,"Emotional arc: "+(c.emotionalArc||"")].filter(Boolean).join(" · ");card.append(h,p);chars.append(card);
    if(assetPanel){const upload=document.createElement("article");upload.className="movie-card";const label=document.createElement("label");label.textContent=(c.name||("Character "+(i+1)))+" · rigged GLB";
-    const input=document.createElement("input");input.type="file";input.accept=".glb,model/gltf-binary";input.id="characterAsset_"+i;label.append(input);upload.append(label);assetPanel.append(upload);}
+    const input=document.createElement("input");input.type="file";input.accept=".glb,model/gltf-binary";input.id="characterAsset_"+i;label.append(input);upload.append(label);
+    const animLabel=document.createElement("label");animLabel.textContent="Animation FBX files (Mixamo / compatible skeleton)";
+    const animInput=document.createElement("input");animInput.type="file";animInput.accept=".fbx,application/octet-stream";animInput.multiple=true;animInput.id="characterAnimations_"+i;animLabel.append(animInput);upload.append(animLabel);assetPanel.append(upload);}
   });
   const scenes=$("movieScenes");scenes.replaceChildren();
   (plan.scenes||[]).forEach((s,i)=>{const card=document.createElement("article");card.className="movie-card";const h=document.createElement("b");h.textContent="Scene "+(s.number||i+1)+": "+(s.title||"Untitled");const meta=document.createElement("small");meta.textContent=(s.start??0)+"s – "+((Number(s.start)||0)+(Number(s.duration)||0))+"s · "+(s.location||"Location not specified");const p=document.createElement("p");p.textContent=s.summary||s.visualAction||"";const detail=document.createElement("p");detail.className="movie-detail";detail.textContent="Action: "+(s.visualAction||"—")+" | Camera: "+(s.camera||"—")+" | Sound: "+[s.music,s.sfx].filter(Boolean).join(", ");card.append(h,meta,p,detail);scenes.append(card);});
@@ -41,7 +43,7 @@ Return ONLY valid JSON (no markdown) with this exact shape:
  "characters":[{"name":"string","description":"distinct appearance, age range if script supports it, body, face, personality","costume":"materials, layers, colors, symbols","emotionalArc":"string"}],
  "scenes":[{"number":1,"title":"string","location":"string","environment":"space|ruins|storm|ocean","summary":"story beat","visualAction":"specific visible action, acting, movement and interaction","camera":"shot size, lens feel, camera movement, composition","lighting":"motivated cinematic lighting","narration":"exact relevant script excerpt or concise matching line","start":0,"duration":20,"fx":"VFX and atmosphere","music":"music mood and intensity","sfx":"specific sound effects"}]
 }
-Rules: split into coherent scenes and meaningful shots; durations approximately ${target} minutes; cumulative start times; do not invent dialogue or change plot facts. Direct like an experienced animation director: specify anticipation, action, contact, recoil, recovery, body weight, eyelines, facial emotion and actor blocking. Use animationClip only when a named imported clip is known; never pretend an unavailable clip exists. Design varied shot sizes and camera lenses. Keep environment to the four supported values. Preserve unaffected content when applying corrections.
+Rules: act as a feature-animation director and senior character animator. Split into coherent shots with cumulative timing. For every character in a scene, write a separate characterActions entry using the exact character name, physical action, emotion, and optional animationClip label. Describe anticipation, silhouette, center of gravity, foot planting, arcs, timing, spacing, contact, recoil, secondary motion, follow-through and recovery. In fights, specify attacker, defender, target body part, dodge/block, impact reaction and who moves where; do not describe impossible simultaneous actions. Include eyelines, facial performance, hand acting and continuity. blocking must be explicit and camera coverage must vary in shot size, lens and movement. Do not invent a clip name if not known. Preserve script facts and all unaffected content when correcting.
 
 VISUAL STYLE: ${style}
 TARGET RUNTIME: ${target} minutes.
@@ -86,12 +88,16 @@ ${correction||"None. Create the first complete plan."}`;
   try{
    const JSZip=(await import("https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm")).default;
    const zip=new JSZip();
-   const assets={characters:{}};
+   const assets={characters:{},animations:{}};
     (state.plan.characters||[]).forEach((ch,i)=>{
+     const safe=(ch.name||("character_"+(i+1))).replace(/[^a-z0-9_-]+/gi,"_");
      const input=document.getElementById("characterAsset_"+i),file=input?.files?.[0];
-     if(file){const safe=(ch.name||("character_"+(i+1))).replace(/[^a-z0-9_-]+/gi,"_");const path="assets/characters/"+safe+".glb";zip.file(path,file);assets.characters[ch.name]=path;}
+     if(file){const path="assets/characters/"+safe+".glb";zip.file(path,file);assets.characters[ch.name]=path;}
+     const animationInput=document.getElementById("characterAnimations_"+i);
+     const animationFiles=Array.from(animationInput?.files||[]);
+     if(animationFiles.length){assets.animations[ch.name]=[];animationFiles.forEach((anim,j)=>{const path="assets/animations/"+safe+"/clip_"+(j+1)+".fbx";zip.file(path,anim);assets.animations[ch.name].push(path);});}
     });
-    const payload={format:"frameforge-blender-render-v2",script:state.script,plan:state.plan,assets,approvedAt:new Date().toISOString()};
+    const payload={format:"frameforge-blender-render-v3",script:state.script,plan:state.plan,assets,approvedAt:new Date().toISOString()};
    zip.file("project.json",JSON.stringify(payload,null,2));
    for(const [id,name] of [["movieNarrationFile","narration"],["movieMusicFile","music"],["movieSfxFile","sfx"]]){
     const file=$(id).files?.[0];if(file)zip.file(name+file.name.slice(file.name.lastIndexOf(".")),file);
