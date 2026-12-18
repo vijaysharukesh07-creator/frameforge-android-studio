@@ -12,3 +12,13 @@
 .keyframe-chip{background:#4b3671;border-color:#8061b4;color:#f3eaff;padding:7px 10px}
 #timelineFrame{accent-color:#66d9bd}
 #frameLabel{float:right;color:#78e4c6;font-variant-numeric:tabular-nums}
+
+.rig-viewport{height:clamp(280px,72vw,480px);min-height:280px;position:relative;overflow:hidden;border:1px solid #34445d;border-radius:10px;background:#080e18;touch-action:none}
+.rig-viewport canvas{width:100%;height:100%;display:block;touch-action:none}
+.rig-empty{position:absolute;inset:0;display:grid;place-items:center;padding:20px;text-align:center;color:#a7b6ce;font-size:13px;pointer-events:none}
+.rig-toolbar{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:10px 0}
+.rig-bones{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;max-height:250px;overflow:auto;padding:8px;background:#080f1b;border:1px solid #28374d;border-radius:9px}
+.rig-bone{min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;padding:9px;background:#172337}
+.rig-bone.selected{background:#24574f;border-color:#65cbb0;color:#e2fff6}
+#riglab h3{font-size:14px;margin:16px 0 8px}
+@media(min-width:600px){.rig-bones{grid-template-columns:repeat(3,minmax(0,1fr))}}
