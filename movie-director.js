@@ -7,6 +7,20 @@
  const status=s=>{const n=$("movieDirectorStatus");if(n)n.textContent=s;};
  const SCRIPT_MAX=1000000;
  function updateScriptCount(){const field=$("movieScript"),counter=$("movieScriptCount");if(!field)return;if(field.value.length>SCRIPT_MAX)field.value=field.value.slice(0,SCRIPT_MAX);if(counter)counter.textContent=field.value.length.toLocaleString()+" / 1,000,000 characters";}
+ const apiTestButton=$("testGeminiConnection"),apiStatus=$("geminiConnectionStatus");
+ function setApiStatus(message,stateName){if(!apiStatus)return;apiStatus.textContent=message;apiStatus.className="api-status"+(stateName?" "+stateName:"");}
+ if(apiTestButton){apiTestButton.addEventListener("click",async()=>{
+  const key=$("movieGeminiKey")?.value.trim();
+  if(!key){setApiStatus("Enter an API key first","error");return;}
+  apiTestButton.disabled=true;apiTestButton.textContent="Testing…";setApiStatus("Checking Google AI API…","");
+  try{
+   const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=1",{method:"GET",headers:{"x-goog-api-key":key}});
+   const data=await response.json();
+   if(!response.ok)throw new Error(data.error?.message||("Google API returned "+response.status));
+   setApiStatus("✓ Connected · API key valid","connected");
+  }catch(error){setApiStatus("✕ Not connected · "+(error.message||"Connection failed"),"error");}
+  finally{apiTestButton.disabled=false;apiTestButton.textContent="Test connection";}
+ });}
  const scriptField=$("movieScript");if(scriptField){scriptField.maxLength=SCRIPT_MAX;scriptField.addEventListener("input",updateScriptCount);updateScriptCount();}
  const scriptFile=$("movieScriptFile");if(scriptFile){scriptFile.addEventListener("change",async()=>{const file=scriptFile.files?.[0];if(!file)return;try{const content=await file.text();if(content.length>SCRIPT_MAX){status("Text file has "+content.length.toLocaleString()+" characters. Maximum allowed is 1,000,000.");scriptFile.value="";return;}scriptField.value=content;updateScriptCount();status("Script loaded from "+file.name+" · "+content.length.toLocaleString()+" characters.");}catch(err){status("Could not read script file: "+err.message);}});}
  const cleanJson=s=>{let t=String(s||"").trim().replace(/^\x60\x60\x60(?:json)?/i,"").replace(/\x60\x60\x60$/,"").trim();const a=t.indexOf("{"),b=t.lastIndexOf("}");if(a>=0&&b>a)t=t.slice(a,b+1);return JSON.parse(t);};
