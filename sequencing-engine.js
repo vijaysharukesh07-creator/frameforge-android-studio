@@ -14,7 +14,7 @@ if(host){
  <div class="two"><label>Camera key time (sec)<input id="seqCamTime" type="number" min="0" step=".1" value="0"></label><label>Transition (sec)<input id="seqTransition" type="number" min="0" step=".1" value="1.5"></label></div>
  <button id="seqAddCamera" class="ghost full-width">Capture current camera as key</button><div id="seqCameraList" class="seq-list"></div>
  <h3>Scene / action cue timeline</h3>
- <div class="two"><label>Cue time (sec)<input id="seqCueTime" type="number" min="0" step=".1" value="0"></label><label>Cue type<select id="seqCueType"><option value="scene">Change environment</option><option value="action">Character action / frame</option><option value="effect">Environment effect</option><option value="camera">Camera cut / transition key</option></select></label></div>
+ <div class="two"><label>Cue time (sec)<input id="seqCueTime" type="number" min="0" step=".1" value="0"></label><label>Cue type<select id="seqCueType"><option value="scene">Change environment</option><option value="action">Character action / frame</option><option value="effect">Environment effect</option></select></label></div>
  <div class="two"><label>Value<select id="seqCueValue"><option value="space">Space</option><option value="ruins">Ruins</option><option value="storm">Storm</option><option value="ocean">Ocean</option><option value="embers">Embers</option><option value="snow">Snow / debris</option><option value="dust">Dust / mist</option><option value="impact">Impact burst</option></select></label><label>Character frame<input id="seqActorFrame" type="number" min="1" max="240" value="1"></label></div>
  <label>Cue note / narration phrase<input id="seqCueNote" placeholder="e.g. Doom enters the shattered throne room"></label>
  <button id="seqAddCue" class="ghost full-width">Add timed cue</button><div id="seqCueList" class="seq-list"></div>
@@ -100,7 +100,6 @@ if(host){
  async function playPreview(){const duration=Number(ui("seqDuration").value),fps=Number(ui("seqFps").value),start=performance.now();playing=true;if(voice?.src){voice.currentTime=0;voice.volume=clamp(Number(ui("seqVoiceGain").value)/100,0,1);voice.play().catch(()=>{});}if(music?.src){music.currentTime=0;music.volume=clamp(Number(ui("seqMusicGain").value)/100,0,1);music.play().catch(()=>{});}const tick=now=>{if(!playing)return;const t=(now-start)/1000;if(t>=duration){playing=false;voice?.pause();music?.pause();say("Sequence preview complete.");return;}if(music){const duck=ui("seqDuck").checked&&voice&&!voice.paused?0.28:1;music.volume=clamp(Number(ui("seqMusicGain").value)/100,0,1)*duck;}evaluate(t,Math.floor(t*fps));ui("seqProgress").style.width=(t/duration*100)+"%";raf=requestAnimationFrame(tick);};tick(start);}
  ui("seqPreview").onclick=()=>{if(!actor&&!connect())return;cancelAnimationFrame(raf);playPreview();};
  ui("seqStop").onclick=()=>{playing=false;cancelAnimationFrame(raf);voice?.pause();music?.pause();say("Playback stopped.");};
- async function prepareAudio(){if(!voice&&!music)return null;setupAudio();await audioCtx.resume();if(voice?.src){voice.currentTime=0;voice.play().catch(()=>{});}if(music?.src){music.currentTime=0;music.play().catch(()=>{});}return true;}
  async function renderMp4(){
   if(!actor&&!connect())return;const fps=Number(ui("seqFps").value),duration=Number(ui("seqDuration").value),total=Math.ceil(fps*duration),size=Number(ui("seqSize").value),w=size===1080?1920:1280,h=size===1080?1080:720,scale=Number(ui("seqScale").value);
   if(total>7200&&!confirm("This is a long render. Browser memory, battery and thermal limits may interrupt it. Continue?"))return;
@@ -116,7 +115,7 @@ if(host){
    if(encoder.encodeQueueSize>8)await new Promise(r=>setTimeout(r,20));
    if(i%12===0){ui("seqProgress").style.width=(i/total*100)+"%";say("MP4 encoding "+Math.round(i/total*100)+"% · "+(i+1)+"/"+total);await new Promise(r=>setTimeout(r,0));}
   }
-  playing=false;voice?.pause();music?.pause();await encoder.flush();encoder.close();mux.finalize();const blob=new Blob([mux.target.buffer],{type:"video/mp4"});download(blob,"frameforge-film.mp4");renderer.setPixelRatio(oldRatio);renderer.setSize(oldW,oldH,false);resize();say("MP4 export complete · "+(blob.size/1048576).toFixed(1)+" MB. Check narration sync and playback.");
+  playing=false;voice?.pause();music?.pause();await encoder.flush();encoder.close();mux.finalize();const blob=new Blob([mux.target.buffer],{type:"video/mp4"});download(blob,"frameforge-film.mp4");renderer.setPixelRatio(oldRatio);renderer.setSize(oldW,oldH,false);resize();say("Silent MP4 video export complete · "+(blob.size/1048576).toFixed(1)+" MB. Add the narration/music mix in a video editor; MP4 audio muxing is not yet implemented.");
  }
  ui("seqRenderMp4").onclick=()=>{playing=true;renderMp4().catch(e=>{playing=false;say("MP4 export failed: "+e.message);});};
  async function renderFrameBatch(){
@@ -124,7 +123,7 @@ if(host){
   const startFrame=clamp(Math.floor(Number(ui("seqFrameStart").value)||1),1,total),batch=Math.min(120,total-startFrame+1);if(total>batch&&!confirm("This exports frames "+startFrame+"–"+(startFrame+batch-1)+" of "+total+". Increase the batch start frame to export the next chunk. Continue?"))return;
   let JSZip;try{JSZip=(await import("https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm")).default;}catch(e){say("ZIP library unavailable: "+e.message);return;}
   const zip=new JSZip(),old=renderer.getPixelRatio();renderer.setPixelRatio(1);renderer.setSize(w,h,false);say("Rendering deterministic PNG frame batch…");
-  for(let i=0;i<batch;i++){const frameIndex=startFrame-1+i;evaluate(frameIndex/fps,frameIndex);const blob=await new Promise(resolve=>renderer.domElement.toBlob(resolve,"image/png"));if(!blob)throw Error("PNG frame "+i+" could not be encoded.");zip.file("frame_"+String(i+1).padStart(6,"0")+".png",blob);if(i%6===0){ui("seqProgress").style.width=(i/batch*100)+"%";say("PNG frame "+(i+1)+" / "+batch);await new Promise(r=>setTimeout(r,0));}}
+  for(let i=0;i<batch;i++){const frameIndex=startFrame-1+i;evaluate(frameIndex/fps,frameIndex);const blob=await new Promise(resolve=>renderer.domElement.toBlob(resolve,"image/png"));if(!blob)throw Error("PNG frame "+i+" could not be encoded.");zip.file("frame_"+String(frameIndex+1).padStart(6,"0")+".png",blob);if(i%6===0){ui("seqProgress").style.width=(i/batch*100)+"%";say("PNG frame "+(i+1)+" / "+batch);await new Promise(r=>setTimeout(r,0));}}
   const blob=await zip.generateAsync({type:"blob",compression:"STORE"});download(blob,"frameforge-frames-"+String(startFrame).padStart(6,"0")+"-"+String(startFrame+batch-1).padStart(6,"0")+".zip");renderer.setPixelRatio(old);resize();say("PNG frame batch ready: "+batch+" sequential frames. Use these as an image sequence in a video editor.");
  }
  ui("seqRenderFrames").onclick=()=>renderFrameBatch().catch(e=>say("Frame export failed: "+e.message));
