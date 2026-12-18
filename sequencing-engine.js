@@ -93,6 +93,17 @@ if(host){
  ui("seqVoice").onchange=e=>{const f=e.target.files?.[0];if(!f)return;setupAudio();if(voiceUrl)URL.revokeObjectURL(voiceUrl);voiceUrl=URL.createObjectURL(f);voice.src=voiceUrl;say("Narration loaded: "+f.name);};
  ui("seqMusic").onchange=e=>{const f=e.target.files?.[0];if(!f)return;setupAudio();if(musicUrl)URL.revokeObjectURL(musicUrl);musicUrl=URL.createObjectURL(f);music.src=musicUrl;say("Music loaded: "+f.name);};
  ["seqVoiceGain","seqMusicGain"].forEach(id=>ui(id).oninput=setupAudio);
+ window.addEventListener("frameforge:director-plan",event=>{
+  const detail=event.detail||{},plan=detail.plan||{};
+  const incoming=Array.isArray(detail.cues)?detail.cues:[];
+  if(!incoming.length){say("Director plan has no scene cues.");return;}
+  cues=incoming.map(c=>({time:Math.max(0,Number(c.time)||0),type:"scene",value:["space","ruins","storm","ocean"].includes(c.value)?c.value:"space",actorFrame:1,note:String(c.note||"")})).sort((a,b)=>a.time-b.time);
+  state.cues=cues;state.environment=cues[0].value||"space";
+  ui("seqDuration").value=clamp(Math.ceil(Number(detail.duration)||30),1,1800);
+  ui("seqEnvironment").value=state.environment;
+  buildEnvironment(state.environment);renderLists();
+  say("Storyboard imported: "+cues.length+" scene cues from "+(plan.projectTitle||"your film")+". Add/approve a rigged character, then preview the sequence.");
+ });
  ui("seqCueImport").onchange=async e=>{const f=e.target.files?.[0];if(!f)return;try{const data=JSON.parse(await f.text());const arr=Array.isArray(data)?data:data.cues;if(!Array.isArray(arr))throw Error("Expected a cues array.");cues=arr.map(c=>({time:Number(c.time??c.start??0),type:c.type||"scene",value:c.value||c.scene||"space",actorFrame:Number(c.actorFrame)||1,note:c.note||c.text||""})).sort((a,b)=>a.time-b.time);state.cues=cues;renderLists();say("Imported "+cues.length+" timed narration cues.");}catch(err){say("Cue JSON error: "+err.message);}};
  ui("seqSave").onclick=()=>{const data={format:"frameforge-sequence-v1",fps:Number(ui("seqFps").value),duration:Number(ui("seqDuration").value),quality:Number(ui("seqSize").value),environment:ui("seqEnvironment").value,cameraKeys:cameras,cues,settings:{fog:Number(ui("seqFog").value),particles:Number(ui("seqParticles").value),exposure:Number(ui("seqExposure").value)}};download(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),"frameforge-film-project.json");};
  ui("seqLoad").onchange=async e=>{const f=e.target.files?.[0];if(!f)return;try{const d=JSON.parse(await f.text());cameras=d.cameraKeys||[];cues=d.cues||[];state.environment=d.environment||"space";ui("seqFps").value=d.fps||24;ui("seqDuration").value=d.duration||30;ui("seqSize").value=d.quality||720;ui("seqEnvironment").value=state.environment;if(d.settings){ui("seqFog").value=d.settings.fog??.009;ui("seqParticles").value=d.settings.particles??900;ui("seqExposure").value=d.settings.exposure??1;}buildEnvironment(state.environment);renderLists();say("Project loaded. Reconnect your character and reselect audio assets.");}catch(err){say("Project load failed: "+err.message);}};
