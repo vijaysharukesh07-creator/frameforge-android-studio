@@ -4,9 +4,54 @@ const $ = id => document.getElementById(id);
 const viewport = $("viewport");
 let renderer, scene, camera, pod, stars, clock, playing=true, raf=0, startTime=0;
 let audioVoiceUrl=null, audioMusicUrl=null, mediaRecorder=null, recordedChunks=[];
+let characterRoot=null, characterParts={}, characterMotion="idle";
+let approvedCharacters=JSON.parse(localStorage.getItem("frameforge.characters")||"[]");
 const lowMemory = true; // conservative default for Galaxy M35 / 4 GB RAM
 const state = {title:"Escape from the Void",motion:"cinematic",atmosphere:"space",cameraMove:"push",quality:"preview"};
 
+function cpart(parent,geo,mat,pos,scale){const m=new THREE.Mesh(geo,mat);m.position.set(...pos);if(scale)m.scale.set(...scale);parent.add(m);return m;}
+function cmat(color,rough=.6,metal=.1){return new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal});}
+function buildCharacter(){
+ if(!scene)return;
+ if(characterRoot){scene.remove(characterRoot);characterRoot.traverse(o=>{if(o.geometry)o.geometry.dispose();});}
+ const stylized=$("characterStyle").value==="stylized",build=$("characterBuild").value,hair=$("characterHair").value;
+ const body=cmat($("costumeColor").value,stylized?.5:.3,stylized?.15:.55),gold=cmat($("accentColor").value,.35,.65),skin=cmat("#a8795d",.7),dark=cmat("#171c27",.8);
+ const wide=build==="powerful"?1.25:build==="lean"?.82:1;
+ characterRoot=new THREE.Group();characterRoot.position.set(0,-1.15,1.25);scene.add(characterRoot);
+ const torso=new THREE.Group();torso.position.y=1.55;characterRoot.add(torso);
+ cpart(torso,new THREE.CapsuleGeometry(stylized?.45:.34,.78,4,10),body,[0,0,0],[wide,1,stylized?.78:.9]);
+ cpart(torso,new THREE.BoxGeometry(.82,.17,.48),gold,[0,.43,0]);
+ cpart(torso,new THREE.BoxGeometry(.2,.48,.08),gold,[0,0,.3]);
+ cpart(torso,new THREE.CylinderGeometry(.12,.15,.2,10),skin,[0,.55,0]);
+ const head=new THREE.Group();head.position.y=.88;torso.add(head);
+ cpart(head,new THREE.SphereGeometry(stylized?.36:.3,18,14),skin,[0,0,0],[.9,1.12,.85]);
+ if(hair==="crown"){cpart(head,new THREE.SphereGeometry(.34,12,8),dark,[0,.17,0],[1.1,.6,1]);cpart(head,new THREE.BoxGeometry(.72,.12,.16),gold,[0,.24,.22]);}
+ if(hair==="short")cpart(head,new THREE.SphereGeometry(.32,12,8),dark,[0,.2,-.02],[1,.48,.95]);
+ if(hair==="hood")cpart(head,new THREE.SphereGeometry(.43,14,10),dark,[0,.02,-.1],[1.12,1.16,1.05]);
+ const eyes=cmat("#101722",.3);[-.12,.12].forEach(x=>cpart(head,new THREE.SphereGeometry(.035,8,6),eyes,[x,.04,.28]));
+ characterParts={arms:[],legs:[],torso};
+ for(const s of [-1,1]){
+  const arm=new THREE.Group();arm.position.set(s*.45,.34,0);torso.add(arm);characterParts.arms.push({pivot:arm,side:s});
+  cpart(arm,new THREE.SphereGeometry(.2,10,8),body,[0,0,0]);cpart(arm,new THREE.CapsuleGeometry(.11,.48,4,8),body,[0,-.34,0]);cpart(arm,new THREE.SphereGeometry(.11,8,6),skin,[0,-.67,0]);
+  const leg=new THREE.Group();leg.position.set(s*.2,-.48,0);characterRoot.add(leg);characterParts.legs.push({pivot:leg,side:s});
+  cpart(leg,new THREE.CapsuleGeometry(.14,.55,4,8),body,[0,-.35,0]);cpart(leg,new THREE.BoxGeometry(.26,.15,.4),dark,[0,-.7,.08]);
+ }
+ $("characterPreviewName").textContent=$("characterName").value||"Unnamed";
+ $("characterPreviewStyle").textContent=stylized?"Stylized 3D":"Realistic 3D";
+ $("characterStatus").textContent="Character rebuilt. Review and approve when ready.";
+}
+function animateCharacter(t){
+ if(!characterParts.arms)return;
+ const amount=characterMotion==="walk"?.65:.06;
+ characterParts.arms.forEach(({pivot,side})=>pivot.rotation.x=Math.sin(t*3+(side>0?Math.PI:0))*amount);
+ characterParts.legs.forEach(({pivot,side})=>pivot.rotation.x=characterMotion==="walk"?Math.sin(t*3+(side>0?Math.PI:0))*.52:0);
+ characterParts.torso.rotation.y=Math.sin(t*.7)*.03;
+}
+function recordCharacter(){return {name:$("characterName").value||"Unnamed",style:$("characterStyle").value,build:$("characterBuild").value,head:$("characterHair").value,costume:$("costumeColor").value,accent:$("accentColor").value,notes:$("characterNotes").value,approvedAt:new Date().toISOString()};}
+function renderApproved(){
+ const box=$("approvedCharacters");box.innerHTML="";
+ approvedCharacters.forEach(c=>{const row=document.createElement("div");row.className="approved-item";const label=document.createElement("span");label.textContent=c.name+" · "+c.style;const load=document.createElement("button");load.textContent="Load";load.onclick=()=>{$("characterName").value=c.name;$("characterStyle").value=c.style;$("characterBuild").value=c.build;$("characterHair").value=c.head;$("costumeColor").value=c.costume;$("accentColor").value=c.accent;$("characterNotes").value=c.notes||"";buildCharacter();};row.append(label,load);box.append(row);});
+}
 function init3D(){
   try{
     scene = new THREE.Scene();
@@ -68,6 +113,7 @@ function animate(){
     if(state.cameraMove==="orbit"){camera.position.x=Math.sin(t*.12)*2.1;camera.lookAt(0,0,0);}
     else camera.lookAt(0,0,0);
     if(stars)stars.rotation.y=t*.003;
+    animateCharacter(t);
   }
   renderer.render(scene,camera);
 }
@@ -164,6 +210,15 @@ $("loadProject").onchange=async e=>{
   }catch(err){alert("Could not load project settings: "+err.message);}
 };
 init3D();
+buildCharacter();renderApproved();
+$("buildCharacter").onclick=buildCharacter;
+["characterStyle","characterBuild","characterHair"].forEach(id=>$(id).onchange=buildCharacter);
+["costumeColor","accentColor"].forEach(id=>$(id).oninput=buildCharacter);
+$("characterName").oninput=()=>{$("characterPreviewName").textContent=$("characterName").value||"Unnamed";};
+$("approveCharacter").onclick=()=>{const c=recordCharacter();approvedCharacters=approvedCharacters.filter(x=>x.name!==c.name);approvedCharacters.push(c);localStorage.setItem("frameforge.characters",JSON.stringify(approvedCharacters));renderApproved();$("characterStatus").textContent="Approved and saved on this device.";};
+$("characterIdle").onclick=()=>{characterMotion="idle";$("characterStatus").textContent="Idle preview selected.";};
+$("characterWalk").onclick=()=>{characterMotion="walk";$("characterStatus").textContent="Walk preview selected.";};
+$("exportCharacter").onclick=()=>{const blob=new Blob([JSON.stringify(recordCharacter(),null,2)],{type:"application/json"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="character-design.json";a.click();URL.revokeObjectURL(url);};
 
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("./sw.js").catch(()=>{});
 
