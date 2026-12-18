@@ -271,30 +271,67 @@ if not actors:
 # Environments are built as distinct 3D sets. They are keyed visible per scene.
 envs={}
 def make_env(kind,scene_no):
+    # Modular cinematic sets: layered foreground, midground and background geometry.
     objs=[]
-    ground=cube(kind+"_ground",(0,0,-.22),(42,42,.4),MAT["floor"],.03);objs.append(ground)
-    if kind=="ruins":
-        for i in range(12):
-            x=random.uniform(-12,12);y=random.uniform(2,17);h=random.uniform(2,8)
-            o=cube("Ruined tower",(x,y,h/2-0.2),(random.uniform(1,3),random.uniform(1,2),h),MAT["stone"],.12);objs.append(o)
-            if i%3==0:objs.append(cube("Broken crossbeam",(x+1,y,h*.72),(2.4,.35,.35),MAT["gold"],.04))
-    elif kind=="storm":
+    ground_mat=MAT["stone"] if kind in ("ruins","city","desert","mountain","forest","interior") else MAT["floor"]
+    ground=cube(kind+"_ground",(0,0,-.22),(52,52,.4),ground_mat,.03);objs.append(ground)
+    if kind in ("ruins","city"):
+        for i in range(22):
+            x=random.uniform(-24,24);y=random.uniform(5,28);w=random.uniform(2.2,5.5);d=random.uniform(2,5);h=random.uniform(5,19)
+            building=cube("Skyline block",(x,y,h/2-.2),(w,d,h),MAT["stone"],.16);objs.append(building)
+            for floor in range(1,max(2,int(h/2.8))):
+                for side in (-1,1):
+                    window=cube("Lit facade window",(x+side*w*.22,y-d*.505,floor*2.5),(w*.12,.035,.55),MAT["glow"] if random.random()<.24 else MAT["gold"],.015);objs.append(window)
+            if kind=="ruins":
+                building.rotation_euler[1]=random.uniform(-.12,.12)
+                for j in range(2):
+                    debris=cube("Collapsed masonry",(x+random.uniform(-2,2),y-random.uniform(1,3),.15),(random.uniform(.5,2),random.uniform(.5,1.5),random.uniform(.2,.7)),MAT["stone"],.04);debris.rotation_euler[1]=random.uniform(-.5,.5);objs.append(debris)
+    elif kind=="forest":
+        for i in range(55):
+            x=random.uniform(-24,24);y=random.uniform(2,27);height=random.uniform(3,8)
+            trunk=cyl("Tree trunk",(x,y,height*.28),.18,height*.56,MAT["stone"]);objs.append(trunk)
+            crown=sphere("Tree canopy",(x,y,height*.72),(random.uniform(1,1.8),random.uniform(1,1.8),height*.32),MAT["glow"]);objs.append(crown)
+            if i%4==0:objs.append(sphere("Forest firefly",(x+1,y-1,height),(.035,.035,.035),MAT["gold"]))
+    elif kind=="desert":
         for i in range(28):
-            x=random.uniform(-16,16);y=random.uniform(1,20);h=random.uniform(1,5)
-            o=cube("Storm debris",(x,y,h/2),(random.uniform(.1,.4),random.uniform(.2,.8),h),MAT["stone"],.03);o.rotation_euler[1]=random.uniform(-.4,.4);objs.append(o)
-    elif kind=="ocean":
-        for i in range(30):
-            x=random.uniform(-16,16);y=random.uniform(2,20);z=random.uniform(.3,4)
-            o=sphere("Suspended ocean particle",(x,y,z),(.04,.04,.04),MAT["glow"]);objs.append(o)
-        for i in range(7):
-            o=sphere("Distant underwater rock",(random.uniform(-12,12),random.uniform(5,16),-1), (random.uniform(1,3),random.uniform(1,3),random.uniform(.5,2)),MAT["stone"]);objs.append(o)
+            x=random.uniform(-25,25);y=random.uniform(3,28)
+            dune=sphere("Dune",(x,y,-1.1),(random.uniform(3,8),random.uniform(3,7),random.uniform(.8,1.7)),MAT["gold"]);objs.append(dune)
+        for i in range(10):
+            x=random.uniform(-20,20);y=random.uniform(5,25)
+            rock=sphere("Desert boulder",(x,y,.3),(random.uniform(.4,1.8),random.uniform(.4,1.5),random.uniform(.3,1.2)),MAT["stone"]);objs.append(rock)
+    elif kind=="mountain":
+        for i in range(22):
+            x=random.uniform(-28,28);y=random.uniform(9,30);h=random.uniform(5,16)
+            bpy.ops.mesh.primitive_cone_add(vertices=7,radius1=random.uniform(3,7),radius2=0,depth=h,location=(x,y,h/2-1))
+            peak=bpy.context.object;peak.name="Mountain peak";peak.data.materials.append(MAT["stone"]);objs.append(peak)
+    elif kind=="interior":
+        objs.append(cube("Interior back wall",(0,7,5),(28,.5,10),MAT["stone"],.08))
+        objs.append(cube("Interior left wall",(-14,0,5),(.5,14,10),MAT["stone"],.08))
+        for x in (-9,-3,3,9):
+            objs.append(cube("Architectural pillar",(x,4,4),(.65,.8,8),MAT["gold"],.06))
+            objs.append(light("Interior practical",(x,2,7),"POINT",(0,0,0),0,(1,1,1),1) if False else sphere("Practical light",(x,3,8),(.16,.16,.16),MAT["glow"]))
+    elif kind=="storm":
+        for i in range(70):
+            x=random.uniform(-24,24);y=random.uniform(1,28);z=random.uniform(.5,15)
+            drop=cyl("Rain streak",(x,y,z),.012,random.uniform(.25,.8),MAT["glow"]);drop.rotation_euler[0]=-.18;objs.append(drop)
+        for i in range(18):
+            x=random.uniform(-18,18);y=random.uniform(4,24);h=random.uniform(1,6)
+            debris=cube("Storm debris",(x,y,h/2),(random.uniform(.2,1),random.uniform(.2,1),h),MAT["stone"],.03);debris.rotation_euler[1]=random.uniform(-.5,.5);objs.append(debris)
+    elif kind in ("ocean","underwater"):
+        for i in range(100):
+            x=random.uniform(-24,24);y=random.uniform(2,28);z=random.uniform(.2,12)
+            bubble=sphere("Underwater particulate",(x,y,z),(.025,.025,.025),MAT["glow"]);objs.append(bubble)
+        for i in range(18):
+            x=random.uniform(-22,22);y=random.uniform(6,27)
+            rock=sphere("Underwater reef",(x,y,-.7),(random.uniform(1,4),random.uniform(1,3),random.uniform(.5,2)),MAT["stone"]);objs.append(rock)
     else:
-        for i in range(45):
-            x=random.uniform(-24,24);y=random.uniform(2,24);z=random.uniform(2,18)
-            o=sphere("Distant star",(x,y,z),(.035,.035,.035),MAT["glow"]);objs.append(o)
-        planet=sphere("Distant planet",(10,15,10),(4,4,4),MAT["stone"]);objs.append(planet)
+        for i in range(100):
+            x=random.uniform(-30,30);y=random.uniform(2,32);z=random.uniform(2,22)
+            star=sphere("Distant star",(x,y,z),(.035,.035,.035),MAT["glow"]);objs.append(star)
+        planet=sphere("Distant planet",(10,22,12),(5,5,5),MAT["stone"]);objs.append(planet)
     return objs
-for kind in ("space","ruins","storm","ocean"):envs[kind]=make_env(kind,0)
+for kind in ("space","ruins","storm","ocean","city","forest","desert","mountain","interior","underwater"):
+    envs[kind]=make_env(kind,0)
 
 def set_visible(objs,visible,frame):
     for o in objs:
@@ -378,10 +415,17 @@ scene.view_settings.view_transform="AgX"
 # Camera animation and scene staging
 for i,s in enumerate(SCENES):
     start=int(float(s["start"])*fps)+1;end=int((float(s["start"])+float(s["duration"]))*fps)
-    kind=s.get("environment","space")
+    kind=str(s.get("environment","space")).lower()
+    txt=(str(s.get("location",""))+" "+str(s.get("environmentDetails",""))+" "+kind).lower()
     if kind not in envs:
-        txt=(s.get("location","")+" "+s.get("environment","")).lower()
-        kind="ruins" if any(x in txt for x in ("city","castle","ruin","battlefield")) else "ocean" if "ocean" in txt else "storm" if any(x in txt for x in ("storm","ash","fire")) else "space"
+        if any(x in txt for x in ("forest","jungle","woods")): kind="forest"
+        elif any(x in txt for x in ("desert","dune","sand")): kind="desert"
+        elif any(x in txt for x in ("mountain","cliff","peak")): kind="mountain"
+        elif any(x in txt for x in ("interior","hall","throne","room","corridor","palace")): kind="interior"
+        elif any(x in txt for x in ("underwater","deep sea","ocean","reef")): kind="underwater" if "underwater" in txt or "deep sea" in txt else "ocean"
+        elif any(x in txt for x in ("city","castle","ruin","battlefield","street")): kind="ruins" if "ruin" in txt or "battlefield" in txt else "city"
+        elif any(x in txt for x in ("storm","rain","ash","fire","snow")): kind="storm"
+        else: kind="space"
     for k,objs in envs.items():set_visible(objs,k==kind,start)
     # Actors are staged in a readable two-shot composition.
     actor_actions=s.get("characterActions",[])
@@ -398,12 +442,23 @@ for i,s in enumerate(SCENES):
         if not used_clip and not arm.get("frameforge_character"):
             animate_procedural_actor(arm,action_text,start,end,j)
         apply_facial_performance(arm,emotion,start,end)
+    # Shot grammar: establish, wide, medium, close-up, insert and over-shoulder framing.
+    shot=str(s.get("shotSize","") or s.get("camera","")).lower()
     CAM.data.lens=max(18.0,min(120.0,float(s.get("cameraLens",42) or 42)))
-    CAM.data.dof.use_dof=True;CAM.data.dof.aperture_fstop=2.8
-    focus=Vector((0,0,1.15))
-    CAM.location=(float(s.get("cameraX",7)), -12, float(s.get("cameraHeight",4.5)))
-    if i%3==1:CAM.location=(4,-10,3.2)
-    if i%3==2:CAM.location=(9,-9,5.5)
+    if "extreme close" in shot: CAM.data.lens=85
+    elif "close" in shot: CAM.data.lens=max(CAM.data.lens,70)
+    elif "wide" in shot or "establish" in shot: CAM.data.lens=min(CAM.data.lens,28)
+    elif "medium" in shot: CAM.data.lens=min(max(CAM.data.lens,40),55)
+    CAM.data.dof.use_dof=True;CAM.data.dof.aperture_fstop=float(s.get("apertureFStop",2.8) or 2.8)
+    focus=Vector((float(s.get("focusX",0) or 0),float(s.get("focusY",0) or 0),float(s.get("focusHeight",1.15) or 1.15)))
+    base_distance=17 if ("wide" in shot or "establish" in shot) else 11 if ("close" in shot or "insert" in shot) else 13
+    CAM.location=(float(s.get("cameraX",7)), -base_distance, float(s.get("cameraHeight",4.5)))
+    if "over shoulder" in shot: CAM.location.x=-2.8 if i%2==0 else 2.8
+    elif "low angle" in shot: CAM.location.z=2.0
+    elif "high angle" in shot or "bird" in shot: CAM.location.z=9.0
+    elif "top down" in shot: CAM.location=(0,-.5,16)
+    if i%3==1 and not shot: CAM.location=(4,-10,3.2)
+    if i%3==2 and not shot: CAM.location=(9,-9,5.5)
     move=(s.get("cameraMove",s.get("camera","")) or "").lower()
     cam_start=CAM.location.copy();cam_end=cam_start.copy()
     if "dolly in" in move: cam_end+=(focus-cam_start).normalized()*1.8
