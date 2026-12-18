@@ -211,6 +211,7 @@ $("loadProject").onchange=async e=>{
   }catch(err){alert("Could not load project settings: "+err.message);}
 };
 init3D();
+if(pod)pod.visible=false;
 buildCharacter();renderApproved();
 $("buildCharacter").onclick=buildCharacter;
 ["characterStyle","characterBuild","characterHair"].forEach(id=>$(id).onchange=buildCharacter);
